@@ -80,7 +80,7 @@ describe('countByDay', () => {
       d({ dreamedAt: '2026-11-06T20:00:00' }),
       d({ dreamedAt: '2026-11-05T09:00:00' }),
     ]);
-    expect(r[0][0] < r[1][0]).toBe(true);
+    expect(r[0]![0] < r[1]![0]).toBe(true);
     const nov6 = r.find(([day]) => day === '2026-11-06');
     expect(nov6?.[1]).toBe(2);
   });

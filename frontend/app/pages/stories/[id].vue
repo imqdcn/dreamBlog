@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ width: 'prose' });
 import { computed, ref } from 'vue';
 import { normalizeStory } from '../../composables/useStories';
 
@@ -60,36 +61,105 @@ async function remove() {
 </script>
 
 <template>
-  <div>
-    <NuxtLink to="/stories" class="back-link">← 返回故事列表</NuxtLink>
+  <div class="story">
+    <AppButton to="/stories" variant="ghost" size="sm" icon="arrow-left">返回故事列表</AppButton>
 
-    <p v-if="pending" class="empty">加载中…</p>
-    <p v-else-if="error || !story" class="empty">未找到这个故事。</p>
+    <div v-if="pending" class="story__loading" aria-busy="true">
+      <AppSkeleton width="40%" :height="14" />
+      <AppSkeleton width="70%" :height="28" />
+      <AppSkeleton :height="120" />
+      <p class="story__sr">加载中…</p>
+    </div>
+    <EmptyState v-else-if="error || !story" title="未找到这个故事。" icon="circle-alert" />
 
-    <article v-else class="card">
-      <div class="dream-card__meta">
+    <article v-else class="story__article">
+      <div class="story__meta">
         <span>{{ formatDate(story.createdAt) }}</span>
-        <span v-for="t in tags" :key="t" class="tag">{{ t }}</span>
+        <AppTag v-for="t in tags" :key="t" size="sm">{{ t }}</AppTag>
       </div>
 
-      <h1 class="dream-card__title" style="font-size: 24px">{{ story.title || '未命名的故事' }}</h1>
+      <h1 class="story__title">{{ story.title || '未命名的故事' }}</h1>
 
-      <div class="raw-block" style="white-space: pre-wrap">{{ story.content }}</div>
+      <div class="story__body">{{ story.content }}</div>
 
-      <div class="section-label">来源 {{ sources.length }} 场梦</div>
-      <ul v-if="sources.length">
+      <div class="story__label">来源 {{ sources.length }} 场梦</div>
+      <ul v-if="sources.length" class="story__sources">
         <li v-for="(src, i) in sources" :key="`${src.documentId}-${i}`">
           <NuxtLink v-if="src.exists" :to="`/dream/${src.documentId}`">{{ src.title }}</NuxtLink>
-          <span v-else>该梦已不存在</span>
+          <span v-else class="story__missing">该梦已不存在</span>
         </li>
       </ul>
 
-      <div v-if="session.isOwner.value" style="margin-top: 16px">
-        <p v-if="deleteError" class="empty" role="alert">{{ deleteError }}</p>
-        <button type="button" :disabled="deleting" @click="remove">
-          {{ deleting ? '删除中…' : '删除故事' }}
-        </button>
+      <div v-if="session.isOwner.value" class="story__actions">
+        <ErrorBlock v-if="deleteError" variant="card" :title="deleteError" role="alert" />
+        <AppButton
+          variant="danger"
+          :disabled="deleting"
+          :loading="deleting"
+          loading-text="删除中…"
+          @click="remove"
+        >
+          删除故事
+        </AppButton>
       </div>
     </article>
   </div>
 </template>
+
+<style scoped>
+.story__loading,
+.story__article {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.story__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.story__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.story__title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  color: var(--text-1);
+}
+.story__body {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--text-1);
+  white-space: pre-wrap;
+}
+.story__label {
+  margin-top: 8px;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.story__sources {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.story__sources a {
+  color: var(--teal-400);
+}
+.story__missing {
+  color: var(--text-3);
+}
+.story__actions {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 8px;
+}
+</style>

@@ -56,6 +56,7 @@
   --clay-600: #a9452f; /* 危险操作实底（白字 5.21:1） */
   --clay-tint: rgba(201, 113, 92, 0.1);
   --clay-border: rgba(201, 113, 92, 0.35);
+  --amber-border: rgba(227, 181, 103, 0.35); /* 与 --clay-border 同透明度 */
 
   /* ========================================================================
      5. 边框
@@ -97,6 +98,7 @@
   --chart-5: #c08e96;
   --chart-6: #d8946e;
   --chart-7: #9da9b6;
+  --heat-1: rgba(95, 179, 164, 0.35);
   --chart-surface: var(--ink-900);
   --chart-grid: var(--ink-700);
   --chart-axis: var(--text-3);
@@ -170,8 +172,11 @@
   --w-content: 920px; /* 列表、表单 */
   --w-wide: 1120px; /* 统计、宇宙 */
   --sidebar-w: 232px;
-  --gutter: 20px;
-  --header-h: 64px;
+  --gutter: 16px; /* min-width:768px → 32px；min-width:1280px → 48px（见文件末尾） */
+  --topbar-h: 56px; /* 移动顶栏 */
+  --tabbar-h: 56px; /* 移动底栏，不含安全区 */
+  --fab-size: 44px; /* 底栏「记录」圆形按钮 */
+  --fab-lift: 24px; /* FAB 上凸距离 */
   --tap-min: 44px; /* 移动端最小命中区 */
 
   /* ========================================================================
@@ -191,17 +196,26 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
   --shadow-3: 0 32px 64px -20px rgba(0, 0, 0, 0.65);
+  --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.65);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --overlay: rgba(4, 7, 10, 0.66);
   --inner-hi: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
   /* 焦点环：outline 优于 box-shadow，避免被 overflow 裁剪 */
   --focus-ring-color: var(--teal-400);
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
+  /* 输入框聚焦环（box-shadow） */
+  --focus-field-ring: 0 0 0 2px rgba(95, 179, 164, 0.35);
 
   /* ========================================================================
      13. 状态与动效
      ======================================================================== */
+  /* 保留但按钮不再使用：按钮禁用态改用 --btn-disabled-bg / --btn-disabled-fg */
   --state-disabled-opacity: 0.45;
+  --btn-disabled-bg: #262c31;
+  --btn-disabled-fg: #6a7076;
   --state-hover-overlay: rgba(255, 255, 255, 0.04);
   --state-pressed-overlay: rgba(0, 0, 0, 0.12);
 
@@ -223,9 +237,25 @@
   /* ========================================================================
      15. 氛围层 —— 全站唯一的渐变，仅用于页面背景，禁止用于组件
      ======================================================================== */
-  --atmosphere:
-    radial-gradient(1100px 700px at 50% -240px, rgba(95, 179, 164, 0.1), transparent 70%),
-    radial-gradient(900px 600px at 85% 110%, rgba(227, 181, 103, 0.05), transparent 65%),
-    var(--ink-950);
+  --atmosphere: linear-gradient(180deg, rgba(95, 179, 164, 0.08), transparent);
+  --atmosphere-h: 360px; /* ≤768px 为 260px（见文件末尾） */
   --noise-opacity: 0.02;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --atmosphere-h: 260px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 48px;
+  }
 }

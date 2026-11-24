@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import type { Dream } from '../types/dream';
 import { dreamDateKey } from '../utils/aggregate';
+import { resolveEmotion } from '../utils/emotion';
 import { fetchDream } from '../composables/useDreams';
 import { StudioError, MSG_UNAVAILABLE } from '../composables/useStudio';
 
@@ -27,6 +28,9 @@ const config = useRuntimeConfig();
 
 const docKey = computed(() => props.dream.documentId ?? String(props.dream.id));
 const dateText = computed(() => dreamDateKey(props.dream) ?? '');
+const barColor = computed(
+  () => `color-mix(in srgb, var(--emotion-${resolveEmotion(props.dream.emotion)}) 60%, transparent)`,
+);
 
 /* ---------- 读一读原梦 ---------- */
 const rawOpen = ref(false);
@@ -157,37 +161,34 @@ async function toggleFavorite() {
 </script>
 
 <template>
-  <article class="card dream-card journal-card">
-    <div class="dream-card__meta">
+  <article class="dream-surface journal-card" :style="{ '--bar': barColor }">
+    <div class="meta">
       <EmotionPill :emotion="dream.emotion" />
-      <span>{{ dateText }}</span>
-      <label v-if="isOwner" class="inspire">
-        <input
-          type="checkbox"
-          :checked="checked"
-          :disabled="checkboxDisabled"
-          @change="emit('toggle-inspiration', ($event.target as HTMLInputElement).checked)"
-        />
-        作为故事灵感
-      </label>
+      <span class="meta__date">{{ dateText }}</span>
+      <AppCheckbox
+        v-if="isOwner"
+        class="inspire"
+        label="作为故事灵感"
+        :model-value="checked"
+        :disabled="checkboxDisabled"
+        @update:model-value="(v: boolean) => emit('toggle-inspiration', v)"
+      />
     </div>
 
-    <div class="dream-card__title">{{ dream.title || '未命名的梦' }}</div>
+    <div class="title">{{ dream.title || '未命名的梦' }}</div>
 
-    <div class="tags">
-      <span v-for="t in tags" :key="t" class="tag">
+    <div v-if="tags.length" class="tags">
+      <AppTag
+        v-for="t in tags"
+        :key="t"
+        variant="neutral"
+        size="sm"
+        :removable="isOwner && tagEditing"
+        :remove-label="`移除 Tag ${t}`"
+        @remove="!tagBusy && !studioUnavailable && removeTag(t)"
+      >
         {{ t }}
-        <button
-          v-if="isOwner && tagEditing"
-          type="button"
-          class="tag-x"
-          :aria-label="`移除 Tag ${t}`"
-          :disabled="tagBusy || studioUnavailable"
-          @click="removeTag(t)"
-        >
-          ×
-        </button>
-      </span>
+      </AppTag>
     </div>
 
     <div class="actions">
@@ -202,6 +203,7 @@ async function toggleFavorite() {
         <button
           type="button"
           class="link-btn"
+          :class="{ 'link-btn--fav': favorite }"
           :disabled="favBusy || studioUnavailable"
           :aria-pressed="favorite"
           @click="toggleFavorite"
@@ -213,92 +215,123 @@ async function toggleFavorite() {
     </div>
 
     <!-- 纯文本渲染：mustache 插值会转义 HTML，不使用 v-html -->
-    <div v-if="rawOpen && rawText !== null" class="raw-block">{{ rawText }}</div>
-    <p v-if="rawError" class="error" role="alert">{{ rawError }}</p>
+    <div v-if="rawOpen && rawText !== null" class="well raw">{{ rawText }}</div>
+    <div v-if="rawError" role="alert" class="inline-err"><ErrorBlock variant="card" :title="rawError" /></div>
 
     <form v-if="isOwner && tagEditing" class="tag-form" @submit.prevent="addTag">
-      <input
+      <AppInput
         v-model="tagInput"
+        class="tag-form__input"
         type="text"
         maxlength="40"
         placeholder="新增 Tag（1–20 个字符）"
         aria-label="新增 Tag"
         :disabled="tagBusy || studioUnavailable"
       />
-      <button type="submit" :disabled="tagBusy || studioUnavailable">添加</button>
+      <AppButton type="submit" variant="secondary" size="sm" :disabled="tagBusy || studioUnavailable">添加</AppButton>
     </form>
-    <p v-if="tagError" class="error" role="alert">{{ tagError }}</p>
-    <p v-if="favError" class="error" role="alert">{{ favError }}</p>
+    <div v-if="tagError" role="alert" class="inline-err"><ErrorBlock variant="card" :title="tagError" /></div>
+    <div v-if="favError" role="alert" class="inline-err"><ErrorBlock variant="card" :title="favError" /></div>
   </article>
 </template>
 
 <style scoped>
-.journal-card {
-  cursor: default;
+.dream-surface {
+  position: relative;
+  padding: 20px 24px;
+  background: var(--ink-850);
+  border: 1px solid var(--ink-700);
+  border-radius: 16px;
+  overflow: hidden;
 }
-.journal-card:hover {
-  transform: none;
+.dream-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--bar, transparent);
+}
+.dream-surface:hover {
+  background: var(--ink-800);
+  border-color: var(--ink-600);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+}
+.meta__date {
+  font-size: 13px;
+  color: var(--text-3);
 }
 .inspire {
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
+}
+.title {
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-1);
 }
 .tags {
-  min-height: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 8px 16px;
+  margin-top: 14px;
 }
 .link-btn {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--accent-2);
+  color: var(--teal-400);
   font-size: 13px;
   font-family: inherit;
   cursor: pointer;
+  text-decoration: none;
+}
+.link-btn--fav {
+  color: var(--amber-300);
 }
 .link-btn:disabled {
-  opacity: 0.5;
+  color: var(--text-3);
   cursor: not-allowed;
 }
 .hint {
-  color: var(--text-dim);
+  color: var(--text-3);
   font-size: 12px;
 }
-.error {
-  color: #e57373;
-  font-size: 13px;
-  margin: 8px 0 0;
+.raw {
+  margin-top: 12px;
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text-1);
+  white-space: pre-wrap;
 }
-.raw-block {
+.inline-err {
   margin-top: 10px;
-}
-.tag-x {
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  padding: 0 0 0 4px;
 }
 .tag-form {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  align-items: center;
+  margin-top: 12px;
 }
-.tag-form input {
+.tag-form__input {
   flex: 1;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-soft);
-  color: var(--text);
+}
+@media (max-width: 768px) {
+  .dream-surface {
+    padding: 16px;
+    border-radius: 14px;
+  }
 }
 </style>

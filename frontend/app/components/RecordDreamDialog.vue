@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { StudioError, MSG_UNAVAILABLE } from '../composables/useStudio';
+import { useFocusTrap } from '../composables/useFocusTrap';
+import { counterState, validateDream } from '../utils/record-form';
 
-const DREAM_MAX = 10000;
 const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_MS = 60000;
 
@@ -24,13 +25,16 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let startedAt = 0;
 let disposed = false;
 
-const trimmedLength = computed(() => text.value.trim().length);
+const counter = computed(() => counterState(text.value));
+const root = ref<HTMLElement | null>(null);
+// 本组件仅在弹窗打开时由父级挂载，因此焦点陷阱随挂载注册
+useFocusTrap(root, { onEscape: () => close() });
 
-function validate(): string {
-  if (trimmedLength.value < 1) return '请输入梦的内容';
-  if (trimmedLength.value > DREAM_MAX) return `内容不能超过 ${DREAM_MAX} 个字符`;
-  return '';
-}
+let prevOverflow = '';
+onMounted(() => {
+  prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+});
 
 function stopPolling() {
   if (timer) clearTimeout(timer);
@@ -82,7 +86,7 @@ function beginPolling() {
 
 async function submit() {
   if (phase.value === 'submitting' || phase.value === 'pending') return;
-  const msg = validate();
+  const msg = validateDream(text.value);
   if (msg) {
     error.value = msg;
     return;
@@ -119,112 +123,181 @@ function close() {
 }
 
 onBeforeUnmount(() => {
+  document.body.style.overflow = prevOverflow;
   disposed = true;
   stopPolling();
 });
 </script>
 
 <template>
-  <div class="backdrop" @click.self="close">
-    <div class="dialog card" role="dialog" aria-modal="true" aria-label="记录一场梦">
-      <h3>记录一场梦</h3>
+  <Teleport to="body">
+    <div class="record">
+      <div class="record__overlay" aria-hidden="true" @click="close" />
+      <div ref="root" class="record__dialog" role="dialog" aria-modal="true" aria-label="记录一场梦">
+        <h3 class="record__title">记录一场梦</h3>
 
-      <p v-if="studioUnavailable" class="error" role="alert">服务暂不可用</p>
+        <p v-if="studioUnavailable" class="record__error" role="alert">服务暂不可用</p>
 
-      <form v-if="phase === 'idle' || phase === 'submitting'" @submit.prevent="submit">
-        <textarea
-          v-model="text"
-          rows="8"
-          aria-label="梦的内容"
-          placeholder="把昨晚的梦写下来…"
-          :disabled="phase === 'submitting'"
-        />
-        <div class="meta">{{ trimmedLength }} / {{ DREAM_MAX }}</div>
-        <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <div class="row">
-          <button type="submit" class="primary" :disabled="phase === 'submitting' || studioUnavailable">
-            {{ phase === 'submitting' ? '保存中…' : '保存' }}
-          </button>
-          <button type="button" @click="close">取消</button>
+        <form v-if="phase === 'idle' || phase === 'submitting'" @submit.prevent="submit">
+          <AppTextarea
+            v-model="text"
+            class="record__input"
+            aria-label="梦的内容"
+            placeholder="把昨晚的梦写下来…"
+            :counter="counter"
+            :disabled="phase === 'submitting'"
+          />
+          <p v-if="error" class="record__error" role="alert">{{ error }}</p>
+          <div class="record__actions">
+            <AppButton variant="secondary" size="lg" @click="close">取消</AppButton>
+            <AppButton
+              variant="primary"
+              size="lg"
+              type="submit"
+              :loading="phase === 'submitting'"
+              loading-text="保存中…"
+              :disabled="studioUnavailable"
+              class="record__save"
+            >
+              保存
+            </AppButton>
+          </div>
+        </form>
+
+        <div v-else class="record__status" role="status">
+          <p v-if="phase === 'pending'" class="record__line">
+            <span class="record__ring" aria-hidden="true" />梦已保存，AI 正在加工中…
+          </p>
+          <p v-else-if="phase === 'done'" class="record__line record__line--done">
+            <AppIcon name="circle-check" :size="16" />已完成：标题、摘要与情绪已生成
+          </p>
+          <p v-else-if="phase === 'failed'" class="record__line record__line--failed">
+            <AppIcon name="circle-alert" :size="16" />加工失败，原文已保留，可重试。
+          </p>
+          <p v-else class="record__line">加工仍在进行或状态暂不可用，稍后刷新页面查看。</p>
+          <p v-if="error" class="record__error" role="alert">{{ error }}</p>
+          <div class="record__actions">
+            <AppButton v-if="phase === 'failed'" variant="primary" size="lg" @click="retry">重试加工</AppButton>
+            <AppButton variant="secondary" size="lg" @click="close">关闭</AppButton>
+          </div>
         </div>
-      </form>
 
-      <div v-else class="status" role="status">
-        <p v-if="phase === 'pending'">梦已保存，AI 正在加工中…</p>
-        <p v-else-if="phase === 'done'">已完成：标题、摘要与情绪已生成 ✨</p>
-        <p v-else-if="phase === 'failed'" class="error">加工失败，原文已保留，可重试。</p>
-        <p v-else>加工仍在进行或状态暂不可用，稍后刷新页面查看。</p>
-        <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <div class="row">
-          <button v-if="phase === 'failed'" type="button" class="primary" @click="retry">重试加工</button>
-          <button type="button" @click="close">关闭</button>
-        </div>
+        <button type="button" class="record__x" aria-label="关闭" @click="close">
+          <AppIcon name="x" :size="20" />
+        </button>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.backdrop {
+.record {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
   padding: 16px;
+  box-sizing: border-box;
 }
-.dialog {
-  width: 100%;
-  max-width: 560px;
+.record__overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
 }
-.dialog h3 {
-  margin: 0 0 12px;
+.record__dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: 560px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--ink-850);
+  border: 1px solid var(--ink-600);
+  border-radius: 20px;
+  box-shadow: var(--shadow-dialog);
 }
-textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-soft);
-  color: var(--text);
-  font-family: inherit;
-  line-height: 1.7;
-  resize: vertical;
+.record__title {
+  margin: 0 0 16px;
+  padding-right: 32px;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  color: var(--text-1);
 }
-.meta {
-  text-align: right;
-  font-size: 12px;
-  color: var(--text-dim);
-  margin: 4px 0 8px;
+.record__input :deep(.app-textarea__field) {
+  height: 240px;
+  resize: none;
 }
-.row {
+.record__actions {
   display: flex;
-  gap: 10px;
-  margin-top: 8px;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
 }
-button {
-  padding: 7px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-soft);
-  color: var(--text);
-  cursor: pointer;
-  font-family: inherit;
+.record__save {
+  font-weight: 500;
 }
-button.primary {
+.record__error {
+  margin: 8px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--clay-500);
+}
+.record__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--text-1);
+}
+.record__line--done :deep(svg) {
+  color: var(--teal-300);
+}
+.record__line--failed :deep(svg) {
+  color: var(--clay-500);
+}
+.record__ring {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--teal-400);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: record-spin 0.8s linear infinite;
+}
+@keyframes record-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record__ring {
+    animation-duration: 2.4s;
+  }
+}
+.record__x {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
   border: 0;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
 }
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.record__x:hover {
+  color: var(--text-1);
 }
-.error {
-  color: #e57373;
-  font-size: 13px;
-  margin: 6px 0;
+.record__x:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: 4px;
 }
 </style>

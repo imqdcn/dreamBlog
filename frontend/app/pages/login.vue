@@ -47,52 +47,51 @@ async function submit() {
 
 <template>
   <section class="login">
-    <h1>登录小屋</h1>
-    <form @submit.prevent="submit">
-      <label for="passphrase">口令</label>
-      <input
-        id="passphrase"
-        v-model="passphrase"
-        type="password"
-        autocomplete="current-password"
-        maxlength="128"
-        :disabled="submitting"
-      />
-      <button type="submit" :disabled="submitting">{{ submitting ? '登录中…' : '登录' }}</button>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-    </form>
+    <div class="surface login-card">
+      <h1 class="login-title">登录小屋</h1>
+      <form class="login-form" @submit.prevent="submit">
+        <FormField label="口令" for="passphrase" :error="error || undefined">
+          <AppInput
+            id="passphrase"
+            v-model="passphrase"
+            type="password"
+            size="lg"
+            autocomplete="current-password"
+            maxlength="128"
+            :invalid="!!error"
+            :disabled="submitting"
+          />
+        </FormField>
+        <AppButton type="submit" variant="primary" size="lg" :disabled="submitting">
+          {{ submitting ? '登录中…' : '登录' }}
+        </AppButton>
+      </form>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .login {
-  max-width: 360px;
-  margin: 48px auto;
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-12) var(--sp-4);
 }
-form {
+.login-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  padding: var(--sp-8) var(--sp-6);
+}
+.login-title {
+  margin: 0 0 var(--sp-6);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-h2);
+  color: var(--text-1);
+}
+.login-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-input {
-  padding: 8px 10px;
-  border: 1px solid #c9b8e8;
-  border-radius: 8px;
-}
-button {
-  padding: 8px 12px;
-  border: none;
-  border-radius: 8px;
-  background: #9b5de5;
-  color: #fff;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.error {
-  color: #c0392b;
-  margin: 0;
+  gap: var(--sp-5);
 }
 </style>

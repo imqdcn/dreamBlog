@@ -38,19 +38,26 @@ function selectCell(c: { date: string; count: number }) {
 
 <template>
   <div>
-    <h2>梦境日历</h2>
+    <h2 class="page-title">梦境日历</h2>
 
-    <p v-if="pending" class="empty">正在加载梦境日历…</p>
-    <p v-else-if="error" class="empty" role="alert">
-      加载失败，请确认后端已启动且可访问。<br />
-      <small>{{ error.message }}</small><br />
-      <button type="button" @click="refresh()">重试</button>
-    </p>
+    <div v-if="pending" class="cal-loading">
+      <p class="page-meta">正在加载梦境日历…</p>
+      <AppSkeleton height="320px" />
+    </div>
+    <ErrorBlock
+      v-else-if="error"
+      variant="block"
+      role="alert"
+      title="加载失败，请确认后端已启动且可访问。"
+      :description="error.message"
+      retryable
+      @retry="refresh()"
+    />
     <template v-else>
       <div class="cal-nav">
-        <button type="button" aria-label="上一月" @click="shiftMonth(-1)">‹ 上一月</button>
-        <strong>{{ year }} 年 {{ month }} 月</strong>
-        <button type="button" aria-label="下一月" @click="shiftMonth(1)">下一月 ›</button>
+        <AppButton variant="secondary" size="sm" aria-label="上一月" @click="shiftMonth(-1)">‹ 上一月</AppButton>
+        <strong class="cal-title">{{ year }} 年 {{ month }} 月</strong>
+        <AppButton variant="secondary" size="sm" aria-label="下一月" @click="shiftMonth(1)">下一月 ›</AppButton>
       </div>
 
       <div class="cal-grid" role="grid">
@@ -71,18 +78,15 @@ function selectCell(c: { date: string; count: number }) {
       </div>
 
       <div v-if="selectedCell" class="cal-list">
-        <h3>{{ selectedCell.date }}</h3>
+        <h3 class="cal-list__date">{{ selectedCell.date }}</h3>
         <NuxtLink
           v-for="d in selectedCell.dreams"
           :key="d.id"
           :to="`/dream/${d.documentId ?? d.id}`"
-          class="card dream-card"
-          style="display: block; color: inherit; text-decoration: none"
+          class="surface cal-item"
         >
-          <div class="dream-card__meta">
-            <span>{{ selectedCell.date }}</span>
-          </div>
-          <div class="dream-card__title">{{ d.title || '未命名的梦' }}</div>
+          <span class="cal-item__meta">{{ selectedCell.date }}</span>
+          <span class="cal-item__title">{{ d.title || '未命名的梦' }}</span>
         </NuxtLink>
       </div>
     </template>
@@ -90,38 +94,65 @@ function selectCell(c: { date: string; count: number }) {
 </template>
 
 <style scoped>
+.cal-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
 .cal-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.cal-title {
+  color: var(--text-1);
+  font-weight: var(--fw-semibold);
 }
 .cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 .cal-head {
   text-align: center;
-  opacity: 0.7;
-  font-size: 13px;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
 }
 .cal-cell {
   position: relative;
+  box-sizing: border-box;
+  min-width: 44px;
   min-height: 56px;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid transparent;
-  background: transparent;
-  color: inherit;
+  background: var(--ink-850);
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: var(--fs-ui);
   text-align: left;
+  cursor: default;
+}
+.cal-cell--blank {
+  background: transparent;
 }
 .cal-cell--has {
-  background: rgba(155, 93, 229, 0.15);
+  background: var(--teal-tint);
+  color: var(--text-1);
   cursor: pointer;
 }
-.cal-cell--active {
-  border-color: #9b5de5;
+.cal-cell--has:hover {
+  background: var(--teal-tint-strong);
+}
+.cal-cell--active,
+.cal-cell--active:hover {
+  border-color: var(--teal-400);
+}
+.cal-cell:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 .cal-count {
   position: absolute;
@@ -129,13 +160,55 @@ function selectCell(c: { date: string; count: number }) {
   bottom: 4px;
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 9px;
-  background: #9b5de5;
-  color: #fff;
-  font-size: 12px;
-  text-align: center;
+  color: var(--teal-300);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-semibold);
+  text-align: right;
 }
 .cal-list {
-  margin-top: 16px;
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.cal-list__date {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+}
+.cal-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--text-1);
+  text-decoration: none;
+}
+.cal-item:hover {
+  background: var(--ink-800);
+}
+.cal-item__meta {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+}
+.cal-item__title {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+@media (max-width: 768px) {
+  .cal-grid {
+    gap: 4px;
+  }
+  .cal-cell {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+  }
+  .cal-count {
+    right: 4px;
+    bottom: 2px;
+  }
 }
 </style>

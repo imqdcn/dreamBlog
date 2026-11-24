@@ -65,7 +65,7 @@ async function submit() {
 </script>
 
 <template>
-  <section class="card composer" aria-label="创作面板">
+  <section class="surface composer" aria-label="创作面板">
     <h3>把梦，写成新的故事</h3>
     <p class="count" aria-live="polite">已选 {{ selection.selected.length }} / 5 场梦</p>
     <ul v-if="selection.selected.length" class="picked">
@@ -74,95 +74,87 @@ async function submit() {
 
     <fieldset class="styles" :disabled="generating">
       <legend>故事风格</legend>
-      <label v-for="s in STYLES" :key="s.value">
-        <input v-model="style" type="radio" name="story-style" :value="s.value" />
-        {{ s.label }}
-      </label>
+      <AppRadio
+        v-for="s in STYLES"
+        :key="s.value"
+        v-model="style"
+        name="story-style"
+        :value="s.value"
+        :label="s.label"
+        :disabled="generating"
+      />
     </fieldset>
 
     <div class="row">
-      <button
-        type="button"
-        class="primary"
-        :disabled="generating || studioUnavailable || !canSubmit(selection, style)"
+      <AppButton
+        variant="primary"
+        :loading="generating"
+        loading-text="生成中…"
+        :disabled="studioUnavailable || !canSubmit(selection, style)"
         @click="submit"
       >
-        {{ generating ? '生成中…' : '开始创作并收藏' }}
-      </button>
-      <button type="button" :disabled="generating || selection.selected.length === 0" @click="emit('clear')">
+        开始创作并收藏
+      </AppButton>
+      <AppButton
+        variant="secondary"
+        :disabled="generating || selection.selected.length === 0"
+        @click="emit('clear')"
+      >
         清空选择
-      </button>
+      </AppButton>
       <span v-if="studioUnavailable" class="hint">服务暂不可用</span>
     </div>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <div v-if="error" role="alert" class="err"><ErrorBlock variant="card" :title="error" /></div>
   </section>
 </template>
 
 <style scoped>
 .composer {
-  margin-bottom: 18px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
 }
 .composer h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-1);
 }
 .count {
   margin: 0 0 6px;
-  color: var(--text-dim);
+  color: var(--text-3);
   font-size: 13px;
 }
 .picked {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   padding-left: 18px;
   font-size: 13px;
-  color: var(--text-dim);
+  color: var(--text-2);
 }
 .styles {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 8px 20px;
   border: 0;
   padding: 0;
-  margin: 0 0 12px;
-  font-size: 14px;
+  margin: 0 0 16px;
 }
 .styles legend {
   padding: 0;
-  margin-bottom: 6px;
-  color: var(--text-dim);
+  margin-bottom: 8px;
+  color: var(--text-3);
   font-size: 12px;
 }
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
-button {
-  padding: 7px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-soft);
-  color: var(--text);
-  cursor: pointer;
-  font-family: inherit;
-}
-button.primary {
-  border: 0;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 .hint {
-  color: var(--text-dim);
+  color: var(--text-3);
   font-size: 12px;
 }
-.error {
-  color: #e57373;
-  font-size: 13px;
-  margin: 8px 0 0;
+.err {
+  margin-top: 12px;
 }
 </style>

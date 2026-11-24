@@ -19,9 +19,9 @@ describe('buildMonthGrid', () => {
     ];
     const grid = buildMonthGrid(dreams, 2026, 3);
     const byDate = Object.fromEntries(grid.map((c) => [c.date, c]));
-    expect(byDate['2026-03-05'].count).toBe(2);
-    expect(byDate['2026-03-07'].count).toBe(1);
-    expect(byDate['2026-03-06'].count).toBe(0);
+    expect(byDate['2026-03-05']!.count).toBe(2);
+    expect(byDate['2026-03-07']!.count).toBe(1);
+    expect(byDate['2026-03-06']!.count).toBe(0);
     expect(grid.every((c) => c.count === c.dreams.length)).toBe(true);
     expect(grid.reduce((s, c) => s + c.count, 0)).toBe(3);
   });

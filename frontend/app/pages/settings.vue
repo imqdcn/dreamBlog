@@ -39,39 +39,91 @@ const expiresText = computed(() => {
 
 <template>
   <section class="settings">
-    <h1>小屋设置</h1>
-    <dl>
-      <dt>Studio 地址</dt>
-      <dd>{{ studioUrl }}</dd>
-      <dt>连通状态</dt>
-      <dd>
-        {{ healthText }}
-        <button type="button" :disabled="health === 'checking'" @click="check">重新检测</button>
-      </dd>
-      <dt>会话到期时间</dt>
-      <dd>{{ expiresText }}</dd>
-    </dl>
+    <h1 class="page-title settings-title">小屋设置</h1>
+    <div class="surface settings-section">
+      <dl class="settings-list">
+        <div class="settings-row">
+          <dt>Studio 地址</dt>
+          <dd>{{ studioUrl }}</dd>
+        </div>
+        <div class="settings-row">
+          <dt>连通状态</dt>
+          <dd class="health">
+            <span class="health-status">
+              <span :class="['dot', `dot--${health}`]" aria-hidden="true" />
+              <span class="health-text">{{ healthText }}</span>
+            </span>
+            <AppButton variant="secondary" size="sm" :disabled="health === 'checking'" @click="check">
+              重新检测
+            </AppButton>
+          </dd>
+        </div>
+        <div class="settings-row">
+          <dt>会话到期时间</dt>
+          <dd>{{ expiresText }}</dd>
+        </div>
+      </dl>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .settings {
   max-width: 560px;
-  margin: 24px auto;
+  margin: var(--sp-6) auto;
+  padding: 0 var(--sp-4);
+}
+.settings-title {
+  margin: 0 0 var(--sp-6);
+}
+.settings-section {
+  padding: var(--sp-2) var(--sp-6);
+}
+.settings-list {
+  margin: 0;
+}
+.settings-row {
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--ink-700);
+}
+.settings-row:last-child {
+  border-bottom: 0;
 }
 dt {
-  font-weight: 600;
-  margin-top: 16px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-3);
 }
 dd {
-  margin: 4px 0 0;
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-body);
+  color: var(--text-1);
+  overflow-wrap: anywhere;
 }
-button {
-  margin-left: 8px;
-  padding: 2px 10px;
-  border: 1px solid #c9b8e8;
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
+.health {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.health-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.dot--ok {
+  background: var(--sage-400);
+}
+.dot--unavailable {
+  background: var(--clay-500);
+}
+.dot--checking {
+  background: var(--text-3);
 }
 </style>

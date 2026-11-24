@@ -55,33 +55,40 @@ const answerSegments = computed(() =>
 </script>
 
 <template>
-  <div>
-    <NuxtLink to="/assistant/runs" class="back-link">← 返回运行记录</NuxtLink>
-    <p v-if="!session.isOwner.value" class="empty">仅 Owner 登录后可查看运行详情。</p>
-    <p v-else-if="loading" class="empty">加载中…</p>
-    <p v-else-if="error" class="empty" role="alert">{{ error }}</p>
+  <div class="run">
+    <AppButton variant="ghost" size="sm" to="/assistant/runs" class="run__back">← 返回运行记录</AppButton>
+    <EmptyState v-if="!session.isOwner.value" icon="sparkles" title="仅 Owner 登录后可查看运行详情。" />
+    <div v-else-if="loading" class="surface run__card" aria-busy="true">
+      <AppSkeleton width="40%" :height="14" />
+      <AppSkeleton :height="24" />
+      <AppSkeleton :height="80" />
+    </div>
+    <ErrorBlock v-else-if="error" variant="card" :title="error" role="alert" />
 
-    <article v-else-if="run" class="card">
-      <div class="dream-card__meta">
+    <article v-else-if="run" class="surface run__card">
+      <div class="run__meta">
         <span>{{ formatDateTime(run.createdAt) }}</span>
-        <span class="tag">{{ terminationLabel(run.terminationReason) }}</span>
+        <AppTag size="sm" :variant="isIncomplete(run.terminationReason) ? 'warning' : 'neutral'">
+          {{ terminationLabel(run.terminationReason) }}
+        </AppTag>
       </div>
-      <h1 class="dream-card__title" style="font-size: 22px">{{ run.question }}</h1>
+      <h1 class="run__title">{{ run.question }}</h1>
 
-      <p v-if="isIncomplete(run.terminationReason)" role="status">回答可能不完整</p>
-      <div class="raw-block" style="white-space: pre-wrap"><template v-for="(seg, i) in answerSegments" :key="i"><NuxtLink
+      <p v-if="isIncomplete(run.terminationReason)" class="run__warn" role="status">回答可能不完整</p>
+      <div class="well run__answer"><template v-for="(seg, i) in answerSegments" :key="i"><NuxtLink
             v-if="seg.type === 'dreamLink'"
             :to="seg.to"
+            class="run__dream-link"
           >{{ seg.text }}</NuxtLink><template v-else>{{ seg.text }}</template></template></div>
 
-      <p class="dream-card__meta">
+      <p class="page-meta">
         共 {{ run.stepCount ?? steps.length }} 步 · 总 token {{ totalTokens }} · 估算成本
         {{ formatCost(run.estimatedCost) }} · 耗时 {{ formatMs(run.durationMs) }}
       </p>
 
-      <div class="section-label">时间线</div>
-      <p v-if="steps.length === 0" class="empty">没有步骤记录。</p>
-      <ol v-else>
+      <div class="eyebrow">时间线</div>
+      <p v-if="steps.length === 0" class="run__muted">没有步骤记录。</p>
+      <ol v-else class="well run__trace">
         <li v-for="s in steps" :key="s.step">
           <div>
             第 {{ s.step }} 步<span v-if="s.llm?.aborted">（已中止）</span> · LLM 耗时 {{ formatMs(s.llm?.durationMs) }}
@@ -97,3 +104,22 @@ const answerSegments = computed(() =>
     </article>
   </div>
 </template>
+
+<style scoped>
+.run { display: flex; flex-direction: column; gap: 16px; padding-block: 24px 48px; }
+.run__back { align-self: flex-start; }
+.run__card { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.run__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-meta); color: var(--text-3); }
+.run__title { font-size: var(--fs-h2); font-weight: var(--fw-semibold); color: var(--text-1); }
+.run__warn { color: var(--amber-300); font-size: var(--fs-meta); }
+.run__muted { color: var(--text-2); }
+.run__answer { padding: 14px 16px; white-space: pre-wrap; line-height: 1.7; color: var(--text-1); }
+.run__dream-link { color: var(--teal-400); text-decoration: underline; }
+.run__dream-link:hover { color: var(--teal-300); }
+.run__trace {
+  margin: 0; padding: 12px 12px 12px 32px; list-style: decimal;
+  font-family: var(--font-mono); font-size: 13px; color: var(--text-2);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.run__trace ul { list-style: none; padding-left: 8px; margin-top: 4px; }
+</style>

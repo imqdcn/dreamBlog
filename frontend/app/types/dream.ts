@@ -1,3 +1,5 @@
+import { resolveEmotion } from '../utils/emotion';
+
 /** 与 backend dream schema 对齐的情绪枚举 */
 export type DreamEmotion =
   | 'joyful'
@@ -114,17 +116,20 @@ export interface SummaryTrace {
 
 export type TraceEntry = StepTrace | CompressionTrace | SummaryTrace;
 
-/** 情绪的中文展示与配色 */
+/** 情绪的中文展示与配色（color 为设计令牌引用） */
 export const EMOTION_META: Record<DreamEmotion, { label: string; color: string; emoji: string }> = {
-  joyful: { label: '愉悦', color: '#f6c445', emoji: '😊' },
-  peaceful: { label: '平静', color: '#6cc3a9', emoji: '😌' },
-  neutral: { label: '中性', color: '#9aa5b1', emoji: '😐' },
-  anxious: { label: '焦虑', color: '#e08e45', emoji: '😰' },
-  fearful: { label: '恐惧', color: '#9b5de5', emoji: '😨' },
-  sad: { label: '悲伤', color: '#5b8def', emoji: '😢' },
-  bizarre: { label: '离奇', color: '#e5679b', emoji: '🌀' },
+  joyful: { label: '愉悦', color: 'var(--emotion-joyful)', emoji: '😊' },
+  peaceful: { label: '平静', color: 'var(--emotion-peaceful)', emoji: '😌' },
+  neutral: { label: '中性', color: 'var(--emotion-neutral)', emoji: '😐' },
+  anxious: { label: '焦虑', color: 'var(--emotion-anxious)', emoji: '😰' },
+  fearful: { label: '恐惧', color: 'var(--emotion-fearful)', emoji: '😨' },
+  sad: { label: '悲伤', color: 'var(--emotion-sad)', emoji: '😢' },
+  bizarre: { label: '离奇', color: 'var(--emotion-bizarre)', emoji: '🌀' },
 };
 
+const UNKNOWN_META = { label: '未知', color: 'var(--emotion-unknown)', emoji: '❔' };
+
 export function emotionMeta(emotion?: DreamEmotion) {
-  return emotion ? EMOTION_META[emotion] : { label: '未知', color: '#cbd2d9', emoji: '❔' };
+  const key = resolveEmotion(emotion);
+  return key === 'unknown' ? UNKNOWN_META : EMOTION_META[key];
 }

@@ -82,9 +82,9 @@ onMounted(() => {
 <template>
   <div>
     <div class="head">
-      <h2>梦境手记</h2>
+      <h2 class="page-title">梦境手记</h2>
       <template v-if="isOwner">
-        <button type="button" class="primary" :disabled="studioUnavailable" @click="openRecord">记录一场梦</button>
+        <AppButton variant="primary" :disabled="studioUnavailable" @click="openRecord">记录一场梦</AppButton>
         <span v-if="studioUnavailable" class="hint">服务暂不可用</span>
       </template>
     </div>
@@ -99,26 +99,31 @@ onMounted(() => {
     />
 
     <section v-if="createdStories.length" class="new-stories" aria-label="新生成的故事">
-      <div v-for="(s, i) in createdStories" :key="s.documentId ?? i" class="card story-new">
-        <div class="dream-card__title">{{ s.title }}</div>
-        <div class="dream-card__summary">{{ excerpt(s.content, 120) }}</div>
-        <div v-if="s.tags && s.tags.length">
-          <span v-for="t in s.tags" :key="t" class="tag">{{ t }}</span>
+      <div v-for="(s, i) in createdStories" :key="s.documentId ?? i" class="surface story-new">
+        <div class="story-new__title">{{ s.title }}</div>
+        <div class="story-new__summary">{{ excerpt(s.content, 120) }}</div>
+        <div v-if="s.tags && s.tags.length" class="story-new__tags">
+          <AppTag v-for="t in s.tags" :key="t" variant="neutral" size="sm">{{ t }}</AppTag>
         </div>
       </div>
       <NuxtLink to="/stories" class="more">在「梦的另一种可能」查看全部 →</NuxtLink>
     </section>
 
-    <p v-if="pending" class="empty">正在加载梦境…</p>
+    <div v-if="pending" class="state-loading" role="status">
+      <p class="page-meta">正在加载梦境…</p>
+      <AppSkeleton height="120px" />
+    </div>
 
-    <p v-else-if="error" class="empty">
-      加载失败，请确认后端已启动且可访问。<br />
-      <small>{{ error.message }}</small>
-    </p>
+    <ErrorBlock
+      v-else-if="error"
+      variant="block"
+      title="加载失败，请确认后端已启动且可访问。"
+      :description="error.message"
+    />
 
-    <p v-else-if="!dreams || dreams.length === 0" class="empty">还没有任何梦境记录。</p>
+    <EmptyState v-else-if="!dreams || dreams.length === 0" title="还没有任何梦境记录。" />
 
-    <template v-else>
+    <div v-else class="list">
       <JournalDreamCard
         v-for="d in dreams"
         :key="keyOf(d)"
@@ -129,7 +134,7 @@ onMounted(() => {
         :studio-unavailable="studioUnavailable"
         @toggle-inspiration="(c: boolean) => toggle(keyOf(d), c)"
       />
-    </template>
+    </div>
 
     <RecordDreamDialog
       v-if="showRecord && isOwner"
@@ -145,35 +150,48 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 20px;
 }
-.head h2 {
-  margin-right: auto;
-}
-.primary {
-  padding: 7px 14px;
-  border: 0;
-  border-radius: 8px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  cursor: pointer;
-  font-family: inherit;
-}
-.primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.head .page-title {
+  margin: 0 auto 0 0;
 }
 .hint {
-  color: var(--text-dim);
+  color: var(--text-3);
   font-size: 12px;
 }
 .new-stories {
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .story-new {
+  padding: 16px 20px;
   margin-bottom: 10px;
 }
+.story-new__title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.story-new__summary {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.story-new__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
 .more {
-  color: var(--accent-2);
+  color: var(--teal-400);
   font-size: 13px;
+}
+.state-loading {
+  display: grid;
+  gap: 12px;
+}
+.list {
+  display: grid;
+  gap: 16px;
 }
 </style>

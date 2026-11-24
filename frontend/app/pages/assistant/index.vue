@@ -23,76 +23,84 @@ async function ask() {
   }
   await run.submit();
 }
+
 </script>
 
 <template>
-  <div>
-    <h2>梦境分析助手</h2>
-    <p v-if="!session.isOwner.value" class="empty">仅 Owner 登录后可使用梦境分析助手。</p>
+  <div class="assistant">
+    <h1 class="page-title">梦境分析助手</h1>
+    <EmptyState
+      v-if="!session.isOwner.value"
+      icon="sparkles"
+      title="仅 Owner 登录后可使用梦境分析助手。"
+    />
 
     <template v-else>
-      <p><NuxtLink to="/assistant/runs">查看运行记录 →</NuxtLink></p>
+      <p class="assistant__link"><AppButton variant="ghost" size="sm" to="/assistant/runs">查看运行记录 →</AppButton></p>
 
-      <form class="card" @submit.prevent="ask">
-        <label for="agent-question">向助手提问</label>
-        <textarea
+      <form class="surface assistant__card" @submit.prevent="ask">
+        <label for="agent-question" class="eyebrow">向助手提问</label>
+        <AppTextarea
           id="agent-question"
           v-model="run.question.value"
-          rows="3"
+          :rows="3"
           maxlength="500"
           placeholder="例如：最近一个月我的梦境情绪有什么变化？"
-          style="width: 100%"
         />
-        <div style="margin-top: 8px">
-          <button type="submit" :disabled="run.running.value">{{ run.running.value ? '运行中…' : '提问' }}</button>
-          <button
+        <div class="assistant__actions">
+          <AppButton type="submit" variant="primary" :disabled="run.running.value">
+            {{ run.running.value ? '运行中…' : '提问' }}
+          </AppButton>
+          <AppButton
             v-if="run.running.value"
-            type="button"
+            variant="secondary"
             :disabled="run.cancelling.value"
-            style="margin-left: 8px"
             @click="run.cancel()"
           >
             {{ run.cancelling.value ? '取消中…' : '取消' }}
-          </button>
+          </AppButton>
         </div>
       </form>
 
-      <p v-if="run.error.value" class="empty" role="alert">{{ run.error.value }}</p>
+      <ErrorBlock v-if="run.error.value" variant="card" :title="run.error.value" role="alert" />
 
-      <section v-if="steps.length || run.running.value" class="card" aria-live="polite">
-        <div class="section-label">进度</div>
-        <p v-if="run.running.value && steps.length === 0">正在启动…</p>
-        <ul>
+      <section v-if="steps.length || run.running.value" class="surface assistant__card" aria-live="polite">
+        <div class="eyebrow">进度</div>
+        <p v-if="run.running.value && steps.length === 0" class="assistant__muted">正在启动…</p>
+        <ul class="assistant__steps">
           <li v-for="s in steps" :key="s.step">
             <span v-if="s.phase === 'thinking' && run.running.value">第 {{ s.step }} 步推理中</span>
             <span v-else>第 {{ s.step }} 步</span>
             <span v-if="s.aborted">（已中止）</span>
-            <ul v-if="s.tools.length">
+            <ul v-if="s.tools.length" class="assistant__tools">
               <li v-for="(t, i) in s.tools" :key="i">{{ t.name }}：{{ toolStatusLabel(t.status) }}</li>
             </ul>
           </li>
         </ul>
       </section>
 
-      <section v-if="result" class="card">
-        <div class="section-label">回答</div>
-        <p v-if="isIncomplete(result.terminationReason)" role="status">
-          {{ terminationLabel(result.terminationReason) }} · 回答可能不完整
-        </p>
-        <p v-else class="dream-card__meta">{{ terminationLabel(result.terminationReason) }}</p>
+      <section v-if="result" class="surface assistant__card">
+        <div class="eyebrow">回答</div>
+        <div class="assistant__reason">
+          <AppTag :variant="isIncomplete(result.terminationReason) ? 'warning' : 'neutral'">
+            {{ terminationLabel(result.terminationReason) }}
+          </AppTag>
+          <span v-if="isIncomplete(result.terminationReason)" class="assistant__warn" role="status">回答可能不完整</span>
+        </div>
 
-        <div class="raw-block" style="white-space: pre-wrap"><template v-for="(seg, i) in answerSegments" :key="i"><NuxtLink
+        <div class="well assistant__answer"><template v-for="(seg, i) in answerSegments" :key="i"><NuxtLink
               v-if="seg.type === 'dreamLink'"
               :to="seg.to"
+              class="assistant__dream-link"
             >{{ seg.text }}</NuxtLink><template v-else>{{ seg.text }}</template></template></div>
 
-        <p class="dream-card__meta">
+        <p class="page-meta">
           共 {{ result.stepCount }} 步 · 总 token {{ result.totalTokens }} · 估算成本 {{ formatCost(result.estimatedCost) }}
         </p>
 
-        <details v-if="steps.length">
+        <details v-if="steps.length" class="assistant__trace">
           <summary>Trace</summary>
-          <ol>
+          <ol class="well assistant__trace-body">
             <li v-for="s in steps" :key="s.step">
               第 {{ s.step }} 步<span v-if="s.aborted">（已中止）</span>
               <ul>
@@ -104,11 +112,11 @@ async function ask() {
         </details>
       </section>
 
-      <section v-else-if="!run.running.value && steps.length" class="card">
+      <section v-else-if="!run.running.value && steps.length" class="surface assistant__card">
         <p>运行已停止，已保留已展示的 Trace。</p>
-        <details>
+        <details class="assistant__trace">
           <summary>Trace</summary>
-          <ol>
+          <ol class="well assistant__trace-body">
             <li v-for="s in steps" :key="s.step">
               第 {{ s.step }} 步<span v-if="s.aborted">（已中止）</span>
               <ul>
@@ -121,3 +129,25 @@ async function ask() {
     </template>
   </div>
 </template>
+
+<style scoped>
+.assistant { display: flex; flex-direction: column; gap: 16px; padding-block: 24px 48px; }
+.assistant__link { margin: 0; }
+.assistant__card { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.assistant__actions { display: flex; gap: 8px; }
+.assistant__muted { color: var(--text-2); }
+.assistant__steps, .assistant__tools { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.assistant__tools { padding-left: 16px; margin-top: 4px; color: var(--text-2); font-size: var(--fs-meta); }
+.assistant__reason { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.assistant__warn { color: var(--amber-300); font-size: var(--fs-meta); }
+.assistant__answer { padding: 14px 16px; white-space: pre-wrap; line-height: 1.7; color: var(--text-1); }
+.assistant__dream-link { color: var(--teal-400); text-decoration: underline; }
+.assistant__dream-link:hover { color: var(--teal-300); }
+.assistant__trace summary { cursor: pointer; color: var(--text-2); font-size: var(--fs-meta); }
+.assistant__trace-body {
+  margin: 8px 0 0; padding: 12px 12px 12px 32px; list-style: decimal;
+  font-family: var(--font-mono); font-size: 13px; color: var(--text-2);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.assistant__trace-body ul { list-style: none; padding-left: 8px; margin-top: 4px; }
+</style>

@@ -1,55 +1,72 @@
 <script setup lang="ts">
-import { emotionMeta } from '../types/dream';
+import { computed } from 'vue';
+import { formatJournalMeta } from '../utils/dream-format';
 
 const { data: dreams, pending, error } = useDreams();
 
-function formatDate(raw?: string): string {
-  if (!raw) return '';
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function excerpt(d: { summary?: string; rawContent: string }): string {
-  const text = d.summary || d.rawContent || '';
-  return text.length > 90 ? `${text.slice(0, 90)}…` : text;
-}
+const meta = computed(() => (dreams.value ? formatJournalMeta(dreams.value) : ''));
+const count = computed(() => dreams.value?.length ?? 0);
 </script>
 
 <template>
   <div>
-    <p v-if="pending" class="empty">正在加载梦境…</p>
-
-    <p v-else-if="error" class="empty">
-      加载失败，请确认后端已启动且可访问。<br />
-      <small>{{ error.message }}</small>
+    <h1 class="page-title">日记流</h1>
+    <p v-if="meta" class="page-meta">
+      <span class="meta-full">{{ meta }}</span>
+      <span class="meta-short">共 {{ count }} 场梦</span>
     </p>
 
-    <p v-else-if="!dreams || dreams.length === 0" class="empty">
-      还没有任何梦境记录。<br />
-      对小智说「帮我记录一个梦……」来创建第一条吧 🌙
-    </p>
+    <div v-if="pending" class="dream-list" role="status">
+      <span class="sr-only">正在加载梦境…</span>
+      <DreamCardSkeleton v-for="n in 3" :key="n" />
+    </div>
 
-    <template v-else>
-      <NuxtLink
-        v-for="d in dreams"
-        :key="d.id"
-        :to="`/dream/${d.documentId ?? d.id}`"
-        class="card dream-card"
-      >
-        <div class="dream-card__meta">
-          <EmotionPill :emotion="d.emotion" />
-          <span>{{ formatDate(d.dreamedAt || d.createdAt) }}</span>
-          <span v-if="!d.aiProcessed" class="tag">未加工</span>
-        </div>
-        <div class="dream-card__title">{{ d.title || '未命名的梦' }}</div>
-        <div class="dream-card__summary">{{ excerpt(d) }}</div>
-        <div v-if="d.keywords && d.keywords.length" style="margin-top: 10px">
-          <span v-for="k in d.keywords.slice(0, 5)" :key="k" class="tag">{{ k }}</span>
-        </div>
-      </NuxtLink>
-    </template>
+    <ErrorBlock
+      v-else-if="error"
+      variant="block"
+      title="加载失败，请确认后端已启动且可访问。"
+      :description="error.message"
+    />
+
+    <EmptyState
+      v-else-if="!dreams || dreams.length === 0"
+      title="还没有任何梦境记录。"
+      description="对小智说「帮我记录一个梦……」来创建第一条吧"
+    />
+
+    <div v-else class="dream-list">
+      <DreamCard v-for="d in dreams" :key="d.id" :dream="d" />
+    </div>
   </div>
 </template>
+
+<style scoped>
+.dream-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+.meta-short {
+  display: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 768px) {
+  .meta-full {
+    display: none;
+  }
+  .meta-short {
+    display: inline;
+  }
+}
+</style>

@@ -1,147 +1,86 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { EChartsOption } from 'echarts';
-import { emotionMeta, type DreamEmotion } from '../types/dream';
+import { formatStatsMeta } from '../utils/dream-format';
 import {
-  countEmotions,
-  countKeywords,
-  countByDay,
-  emotionTrend,
-} from '../utils/aggregate';
+  buildCalendarOption,
+  buildEmotionBarOption,
+  buildTrendOption,
+  buildWordcloudOption,
+} from '../utils/chart-options';
+import { useChartTokens } from '../composables/useChartTokens';
 
 const { data: dreams, pending } = useDreams();
 
 const hasData = computed(() => (dreams.value?.length ?? 0) > 0);
+const meta = computed(() => (hasData.value ? formatStatsMeta(dreams.value ?? []) : ''));
 
-// 情绪趋势折线图
-const trendOption = computed<EChartsOption>(() => {
-  const trend = emotionTrend(dreams.value ?? []);
-  return {
-    tooltip: { trigger: 'axis' },
-    grid: { left: 40, right: 20, top: 30, bottom: 40 },
-    xAxis: { type: 'category', data: trend.map((t) => t[0]) },
-    yAxis: { type: 'value', min: -1, max: 1, name: '情绪分' },
-    series: [
-      {
-        name: '平均情绪分',
-        type: 'line',
-        smooth: true,
-        data: trend.map((t) => t[1]),
-        areaStyle: { opacity: 0.15 },
-        lineStyle: { color: '#9b5de5' },
-        itemStyle: { color: '#9b5de5' },
-      },
-    ],
-  };
-});
+// canvas 无法解析 CSS 变量，令牌在客户端读取一次
+const tokens = useChartTokens();
 
-// 情绪分布柱状图
-const emotionBarOption = computed<EChartsOption>(() => {
-  const counts = countEmotions(dreams.value ?? []);
-  return {
-    tooltip: { trigger: 'axis' },
-    grid: { left: 50, right: 20, top: 20, bottom: 30 },
-    xAxis: { type: 'category', data: counts.map((c) => emotionMeta(c.emotion).label) },
-    yAxis: { type: 'value', minInterval: 1 },
-    series: [
-      {
-        type: 'bar',
-        data: counts.map((c) => ({
-          value: c.count,
-          itemStyle: { color: emotionMeta(c.emotion as DreamEmotion).color },
-        })),
-        barWidth: '55%',
-      },
-    ],
-  };
-});
-
-// 关键词云
-const wordcloudOption = computed<EChartsOption>(() => {
-  const words = countKeywords(dreams.value ?? []);
-  return {
-    tooltip: { show: true },
-    series: [
-      {
-        type: 'wordCloud',
-        shape: 'circle',
-        sizeRange: [14, 54],
-        rotationRange: [-45, 45],
-        gridSize: 8,
-        drawOutOfBound: false,
-        textStyle: {
-          color: () =>
-            ['#9b5de5', '#5b8def', '#6cc3a9', '#f6c445', '#e5679b', '#e08e45'][
-              Math.floor(Math.random() * 6)
-            ],
-        },
-        data: words,
-      },
-    ] as any,
-  };
-});
-
-// 日历热力图
-const calendarOption = computed<EChartsOption>(() => {
-  const byDay = countByDay(dreams.value ?? []);
-  const maxVal = byDay.reduce((m, [, v]) => Math.max(m, v), 1);
-  const year =
-    byDay.length > 0 ? byDay[byDay.length - 1][0].slice(0, 4) : String(new Date().getFullYear());
-  return {
-    tooltip: {
-      formatter: (p: any) => `${p.value[0]}：${p.value[1]} 个梦`,
-    },
-    visualMap: {
-      min: 0,
-      max: maxVal,
-      inRange: { color: ['#2d2f55', '#5b8def', '#9b5de5'] },
-      show: false,
-    },
-    calendar: {
-      range: year,
-      cellSize: ['auto', 16],
-      itemStyle: { color: '#1a1b33', borderColor: '#2d2f55' },
-      dayLabel: { color: '#a0a3c0' },
-      monthLabel: { color: '#a0a3c0' },
-      yearLabel: { show: false },
-      splitLine: { show: false },
-    },
-    series: [
-      {
-        type: 'heatmap',
-        coordinateSystem: 'calendar',
-        data: byDay,
-      },
-    ],
-  };
-});
+const trendOption = computed(() => buildTrendOption(dreams.value ?? [], tokens));
+const emotionBarOption = computed(() => buildEmotionBarOption(dreams.value ?? [], tokens));
+const wordcloudOption = computed(() => buildWordcloudOption(dreams.value ?? [], tokens));
+const calendarOption = computed(() => buildCalendarOption(dreams.value ?? [], tokens));
 </script>
 
 <template>
   <div>
-    <p v-if="pending" class="empty">正在统计…</p>
-    <p v-else-if="!hasData" class="empty">还没有足够的数据生成统计，先去记录一些梦境吧 🌙</p>
+    <h1 class="page-title">统计</h1>
+    <p v-if="meta" class="page-meta">{{ meta }}</p>
 
-    <template v-else>
-      <section class="chart-box">
-        <h3>情绪趋势</h3>
+    <div v-if="pending" role="status">
+      <p class="stats-loading">正在统计…</p>
+      <div class="stats-grid" aria-hidden="true">
+        <ChartCard v-for="title in ['情绪趋势', '情绪分布', '关键词云', '梦境日历']" :key="title" :title="title">
+          <AppSkeleton height="100%" />
+        </ChartCard>
+      </div>
+    </div>
+
+    <EmptyState
+      v-else-if="!hasData"
+      title="还没有足够的数据生成统计，先去记录一些梦境吧"
+    />
+
+    <div v-else class="stats-grid">
+      <ChartCard title="情绪趋势">
         <BaseChart :option="trendOption" />
-      </section>
-
-      <section class="chart-box">
-        <h3>情绪分布</h3>
+      </ChartCard>
+      <ChartCard title="情绪分布">
         <BaseChart :option="emotionBarOption" />
-      </section>
-
-      <section class="chart-box">
-        <h3>关键词云</h3>
+      </ChartCard>
+      <ChartCard title="关键词云">
         <BaseChart :option="wordcloudOption" />
-      </section>
-
-      <section class="chart-box">
-        <h3>梦境日历</h3>
-        <BaseChart :option="calendarOption" />
-      </section>
-    </template>
+      </ChartCard>
+      <ChartCard title="梦境日历">
+        <div class="calendar-scroll">
+          <BaseChart :option="calendarOption" :min-width="840" />
+        </div>
+      </ChartCard>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 448px));
+  gap: 24px;
+  margin-top: 24px;
+}
+.stats-loading {
+  margin: 24px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+}
+.calendar-scroll {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
