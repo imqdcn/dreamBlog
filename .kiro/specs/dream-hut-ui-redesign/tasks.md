@@ -293,7 +293,7 @@
     - 新建 `app/fidelity.test.ts`：扫描 `app/pages` 得到全部路由，断言 `/archive` 之外每个导航路由出现在 `navModel(true)` 中，`/archive` 也在其中；Visitor 的入口集合恰为 Owner 去掉助手与设置；断言页面目录下的路由文件集合与改版前一致（以测试内常量为准）；断言 `/dream/[id]` 页面文件不含「珍藏」「删除」操作文案
     - _Requirements: 2.5, 2.9, 2.16, 6.7, 17.1, 17.2, 17.3, 17.14_
 
-- [ ] 12. 最终检查点 - 回归验证
+- [x] 12. 最终检查点 - 回归验证
   - 运行 `vitest run`（含现有测试：`aggregate`、`calendar`、`question`、`useStudio`、`useAgentRun`）、`nuxt typecheck`、`nuxt build`
   - 在 480、768、1024、1280 四个宽度下确认无横向滚动条（统计页日历卡片内部滚动不算）
   - Ensure all tests pass, ask the user if questions arise.

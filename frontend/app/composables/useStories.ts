@@ -56,7 +56,7 @@ export async function fetchStories(
 ): Promise<PagedResult<StoryItem>> {
   const url = `${baseUrl.replace(/\/$/, '')}/api/stories`;
   return fetchAllPages<StoryItem>(async (page) => {
-    const res = (await fetcher(url, {
+    const res = (await (fetcher as unknown as (u: string, o?: Record<string, unknown>) => Promise<unknown>)(url, {
       params: {
         populate: 'sourceDreams',
         sort: 'createdAt:desc',

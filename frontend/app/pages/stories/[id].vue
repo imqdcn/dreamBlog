@@ -11,7 +11,7 @@ const session = useOwnerSession();
 const studio = useStudio();
 
 const { data: story, pending, error } = await useAsyncData(`story-${id}`, async () => {
-  const res = (await $fetch(`${baseUrl}/api/stories/${encodeURIComponent(id)}`, {
+  const res = (await ($fetch as unknown as (u: string, o?: Record<string, unknown>) => Promise<unknown>)(`${baseUrl}/api/stories/${encodeURIComponent(id)}`, {
     params: { populate: 'sourceDreams' },
   })) as { data?: any };
   return res.data ? normalizeStory(res.data) : null;

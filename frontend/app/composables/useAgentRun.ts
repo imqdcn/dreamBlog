@@ -69,7 +69,7 @@ export function createAgentRun(deps: AgentRunDeps) {
   const error = ref<string | null>(null);
   const runId = ref<string | null>(null);
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: ReturnType<typeof setTimeout> | number | undefined;
   /** 每次提交/停止递增，使过期的轮询结果被丢弃 */
   let epoch = 0;
 

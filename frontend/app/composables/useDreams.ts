@@ -38,6 +38,8 @@ export function normalize(item: any): Dream {
   };
 }
 
+/** 避免 $fetch 的路由泛型在调用处触发 "Excessive stack depth"，仅调用时收窄类型 */
+type SimpleFetcher = (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
 /** 读取梦境列表（按 dreamedAt 倒序，自动分页拉全量，供统计使用） */
 export async function fetchDreams(baseUrl: string, fetcher: typeof $fetch = $fetch): Promise<Dream[]> {
   const url = `${baseUrl.replace(/\/$/, '')}/api/dreams`;
@@ -47,7 +49,7 @@ export async function fetchDreams(baseUrl: string, fetcher: typeof $fetch = $fet
   const all: Dream[] = [];
 
   do {
-    const res = (await fetcher(url, {
+    const res = (await (fetcher as SimpleFetcher)(url, {
       params: {
         sort: 'dreamedAt:desc',
         'pagination[page]': page,
@@ -69,7 +71,7 @@ export async function fetchDream(
   fetcher: typeof $fetch = $fetch
 ): Promise<Dream | null> {
   const url = `${baseUrl.replace(/\/$/, '')}/api/dreams/${documentId}`;
-  const res = (await fetcher(url)) as StrapiItemResponse<Dream>;
+  const res = (await (fetcher as SimpleFetcher)(url)) as StrapiItemResponse<Dream>;
   return res.data ? normalize(res.data) : null;
 }
 

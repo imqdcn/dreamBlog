@@ -44,6 +44,8 @@ const emit = defineEmits<{ (e: 'retry'): void }>();
 }
 .error-block__title,
 .error-block__desc {
+  overflow-wrap: anywhere;
+  min-width: 0;
   margin: 0;
 }
 .error-block--block {
