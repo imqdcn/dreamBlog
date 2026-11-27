@@ -49,6 +49,12 @@
     "sourceSnapshot": {
       "type": "json",
       "description": "生成时来源梦境的快照"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "description": "所属用户"
     }
   }
 }

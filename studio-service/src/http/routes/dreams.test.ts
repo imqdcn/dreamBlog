@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { signSession } from '../../auth/session.js';
+import { signBackendJwt } from '../../auth/jwt.js';
 import { StrapiError } from '../../backend/strapi-client.js';
 import { SlidingWindowLimiter } from '../../limits/sliding-window.js';
 import { createApp, type AppDeps } from '../app.js';
@@ -7,7 +7,7 @@ import { registerDreamRoutes } from './dreams.js';
 
 const SECRET = 'secret-secret-secret';
 const now = 1_700_000_000_000;
-const { token } = signSession(SECRET, now);
+const { token } = signBackendJwt(SECRET, 1, now);
 const auth = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
 
 function setup(opts: { updateFails?: boolean; llmFails?: boolean } = {}) {
@@ -41,7 +41,8 @@ function setup(opts: { updateFails?: boolean; llmFails?: boolean } = {}) {
     }),
   };
   const deps = {
-    config: { corsOrigins: [], trustProxy: false, secrets: { sessionSecret: SECRET } },
+    config: { corsOrigins: [], trustProxy: false, secrets: { backendJwtSecret: SECRET } },
+    userResolver: async () => 'user-doc-1',
     clock: { now: () => now, sleep: async () => {} },
     publicLimiter: new SlidingWindowLimiter({ limit: 60, windowMs: 60_000 }),
     strapi,

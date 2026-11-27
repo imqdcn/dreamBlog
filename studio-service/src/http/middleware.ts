@@ -5,7 +5,12 @@ import type { Context, ErrorHandler, MiddlewareHandler, NotFoundHandler } from '
 import type { ZodType } from 'zod';
 import type { Clock } from '../agent/types.js';
 import { resolveSourceAddress } from '../auth/login-guard.js';
-import { verifySession, type SessionPayload } from '../auth/session.js';
+import {
+  UserIdCache,
+  resolveDocumentId,
+  verifyBackendJwt,
+  type DocumentIdResolver,
+} from '../auth/jwt.js';
 import { StrapiError } from '../backend/strapi-client.js';
 import { LlmPermanentError, LlmTransientError } from '../llm/client.js';
 import type { SlidingWindowLimiter } from '../limits/sliding-window.js';
@@ -121,13 +126,21 @@ export async function parseJsonBody<T>(c: Context, schema: ZodType<T>): Promise<
 
 /** 中间件所需的最小依赖，便于路由任务与测试复用。 */
 export interface MiddlewareDeps {
-  config: { corsOrigins: readonly string[]; trustProxy: boolean; secrets: { sessionSecret: string } };
+  config: { corsOrigins: readonly string[]; trustProxy: boolean; secrets: { backendJwtSecret: string } };
   clock: Pick<Clock, 'now'>;
   /** 来源地址维度的公开接口限流器（60 次/分钟）。 */
   publicLimiter: Pick<SlidingWindowLimiter, 'tryAcquire'>;
 }
 
-export type AppEnv = { Variables: { session: SessionPayload; sourceAddress: string } };
+export type AppEnv = {
+  Variables: {
+    /** 当前用户的 documentId，仅来自已验证的 JWT。 */
+    ownerUserId: string;
+    /** JWT 的 exp（秒）。 */
+    sessionExp: number;
+    sourceAddress: string;
+  };
+};
 
 /** 解析来源地址（遵循 STUDIO_TRUST_PROXY）。 */
 export function sourceAddressOf(c: Context, trustProxy: boolean): string {
@@ -151,15 +164,33 @@ export function corsMiddleware(deps: Pick<MiddlewareDeps, 'config'>): Middleware
   };
 }
 
-/** Owner 鉴权：先验证会话，失败 401，此前不触发任何 Backend 或 LLM 调用。 */
-export function requireOwner(deps: Pick<MiddlewareDeps, 'config' | 'clock'>): MiddlewareHandler<AppEnv> {
+const cacheByDeps = new WeakMap<object, UserIdCache>();
+
+/**
+ * 用户鉴权：本地校验 Backend JWT（HS256），再把数字 id 换成 documentId 写入 `ownerUserId`。
+ * 签名/过期/格式失败或用户不存在均为 401；此前不触发 LLM 调用。
+ * 请求体、查询串、请求头里客户端自带的用户标识一律忽略，身份只来自 JWT。
+ */
+export function requireUser(
+  deps: Pick<MiddlewareDeps, 'config' | 'clock'> & { userResolver?: DocumentIdResolver },
+): MiddlewareHandler<AppEnv> {
+  let cache = cacheByDeps.get(deps);
+  if (!cache) {
+    cache = new UserIdCache();
+    cacheByDeps.set(deps, cache);
+  }
+  const idCache = cache;
   return async (c, next) => {
     const header = c.req.header('authorization') ?? '';
     const m = /^Bearer\s+(\S+)$/i.exec(header);
     if (!m) throw unauthorized();
-    const result = verifySession(deps.config.secrets.sessionSecret, m[1], deps.clock.now());
+    const result = verifyBackendJwt(deps.config.secrets.backendJwtSecret, m[1], deps.clock.now());
     if (!result.ok) throw unauthorized();
-    c.set('session', result.payload);
+    if (!deps.userResolver) throw new Error('userResolver 未配置');
+    const documentId = await resolveDocumentId(idCache, deps.userResolver, result.payload.id);
+    if (!documentId) throw unauthorized();
+    c.set('ownerUserId', documentId);
+    c.set('sessionExp', result.payload.exp);
     await next();
   };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RunExecutor } from '../../agent/run-registry.js';
 import type { SessionMemory } from '../../agent/session-memory.js';
 import type { AgentResult } from '../../agent/types.js';
-import { signSession } from '../../auth/session.js';
+import { signBackendJwt } from '../../auth/jwt.js';
 import { StrapiError } from '../../backend/strapi-client.js';
 import { SlidingWindowLimiter } from '../../limits/sliding-window.js';
 import { createApp, type AppDeps } from '../app.js';
@@ -10,8 +10,12 @@ import { registerAgentRoutes } from './agent.js';
 
 const SECRET = 'secret-secret-secret';
 const now = 1_700_000_000_000;
-const { token } = signSession(SECRET, now);
+const { token } = signBackendJwt(SECRET, 1, now);
 const auth = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+const authB = {
+  authorization: `Bearer ${signBackendJwt(SECRET, 2, now).token}`,
+  'content-type': 'application/json',
+};
 
 function result(runId: string, over: Partial<AgentResult> = {}): AgentResult {
   return {
@@ -28,17 +32,20 @@ const waiting: RunExecutor = ({ runId, signal }) =>
     signal.addEventListener('abort', () => resolve(result(runId, { terminationReason: 'cancelled' })));
   });
 
-function setup(opts: { executor?: RunExecutor; createAgentRun?: () => Promise<unknown>; limit?: number } = {}) {
+function setup(opts: { executor?: RunExecutor; createAgentRun?: (owner: string, w: unknown) => Promise<unknown>; limit?: number } = {}) {
   const strapi = {
-    createAgentRun: vi.fn(opts.createAgentRun ?? (async () => ({ id: 1 }))),
-    listAgentRuns: vi.fn(async () => ({
+    createAgentRun: vi.fn(opts.createAgentRun ?? (async (_owner: string, _w: unknown) => ({ id: 1 }))),
+    listAgentRuns: vi.fn(async (_owner: string) => ({
       data: [{ createdAt: '2024-01-02T03:00:00Z', terminationReason: 'answered', stepCount: 2 }],
       pagination: { page: 1, pageSize: 50, pageCount: 1, total: 1 },
     })),
-    getAgentRun: vi.fn(async (id: string) => (id === 'known' ? { id: 1, runId: 'known', trace: [] } : null)),
+    getAgentRun: vi.fn(async (owner: string, id: string) =>
+      owner === 'user-doc-1' && id === 'known' ? { id: 1, runId: 'known', trace: [] } : null,
+    ),
   };
   const deps = {
-    config: { corsOrigins: [], trustProxy: false, secrets: { sessionSecret: SECRET }, timezone: 'UTC' },
+    config: { corsOrigins: [], trustProxy: false, secrets: { backendJwtSecret: SECRET }, timezone: 'UTC' },
+    userResolver: async (id: number) => `user-doc-${id}`,
     clock: { now: () => now, sleep: async () => {} },
     publicLimiter: new SlidingWindowLimiter({ limit: 60, windowMs: 60_000 }),
     limiters: opts.limit ? { agentAsk: new SlidingWindowLimiter({ limit: opts.limit, windowMs: 3_600_000 }) } : undefined,
@@ -75,6 +82,7 @@ describe('POST /v1/agent/runs', () => {
     const { runId } = (await res.json()) as { runId: string };
     await vi.waitFor(() => expect(strapi.createAgentRun).toHaveBeenCalledTimes(1));
     expect(strapi.createAgentRun).toHaveBeenCalledWith(
+      'user-doc-1',
       expect.objectContaining({
         runId, question: '最近的梦', finalAnswer: '回答', stepCount: 2, redacted: false, usageEstimated: true,
         terminationReason: 'answered',
@@ -99,11 +107,11 @@ describe('POST /v1/agent/runs', () => {
     expect((await ask(app, 'q4')).status).toBe(202);
   });
 
-  it('429 with Retry-After after exceeding the per-sid limit', async () => {
+  it('429 with Retry-After after exceeding the per-user limit', async () => {
     const { app, strapi } = setup({ limit: 2 });
     for (let i = 0; i < 2; i++) {
       expect((await ask(app, `q${i}`)).status).toBe(202);
-      // persist 发生在 Run 结束之后，等待它即表示 sid 已空闲
+      // persist 发生在 Run 结束之后，等待它即表示 User 已空闲
       await vi.waitFor(() => expect(strapi.createAgentRun).toHaveBeenCalledTimes(i + 1));
     }
     const res = await ask(app, 'over');
@@ -130,9 +138,32 @@ describe('POST /v1/agent/runs', () => {
     await ask(app, '第一问');
     const memory = deps.extras!.sessionMemory as SessionMemory;
     await vi.waitFor(() => {
-      const sid = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString()).sid as string;
+      const sid = 'user-doc-1';
       expect(memory.get(sid, now)).toEqual([{ question: '第一问', answer: '回答' }]);
     });
+  });
+});
+
+describe('per-user isolation', () => {
+  it("one user's in-flight run gives 429 to that user only; limit is shared and per user", async () => {
+    const { app } = setup({ executor: waiting, limit: 1 });
+    const a = await ask(app, 'a1');
+    expect(a.status).toBe(202);
+    expect((await ask(app, 'a2')).status).toBe(429);
+    expect((await ask(app, 'b1', authB)).status).toBe(202);
+  });
+
+  it('progress and cancel of another user run are 404; list/detail/summary query own owner only', async () => {
+    const { app, strapi } = setup({ executor: waiting });
+    const { runId } = (await (await ask(app, 'q')).json()) as { runId: string };
+    expect((await app.request(`/v1/agent/runs/${runId}/progress`, { headers: authB })).status).toBe(404);
+    expect((await app.request(`/v1/agent/runs/${runId}/cancel`, { method: 'POST', headers: authB })).status).toBe(404);
+    expect((await app.request(`/v1/agent/runs/${runId}/progress`, { headers: auth })).status).toBe(200);
+    expect((await app.request('/v1/agent/runs/known', { headers: authB })).status).toBe(404);
+    await app.request('/v1/agent/runs', { headers: authB });
+    await app.request('/v1/agent/summary?from=2024-01-02&to=2024-01-02', { headers: authB });
+    for (const call of strapi.listAgentRuns.mock.calls) expect(call[0]).toBe('user-doc-2');
+    await app.request(`/v1/agent/runs/${runId}/cancel`, { method: 'POST', headers: auth });
   });
 });
 

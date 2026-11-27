@@ -12,15 +12,16 @@ import type { DreamRecord } from '../../domain/types.js';
 import { generateStory } from '../../llm/story-generator.js';
 import { errorFields, logger } from '../../logger.js';
 import type { RouteRegistrar } from '../app.js';
-import { conflict, invalidArgument, notFound, requireOwner, upstreamFailed } from '../middleware.js';
+import { conflict, invalidArgument, notFound, requireUser, upstreamFailed } from '../middleware.js';
 
 const UNTITLED_DREAM = '未命名的梦';
 
 export const registerStoryRoutes: RouteRegistrar = (app, deps) => {
   const inFlight = (deps.extras?.storyInFlight as InFlightSet | undefined) ?? new InFlightSet();
-  const owner = requireOwner(deps);
+  const owner = requireUser(deps);
 
   app.post('/v1/stories', owner, async (c) => {
+    const ownerId = c.get('ownerUserId');
     let body: unknown;
     try {
       body = await c.req.json();
@@ -31,7 +32,7 @@ export const registerStoryRoutes: RouteRegistrar = (app, deps) => {
     // 校验的同时读取每条 Dream，避免二次读取
     const loaded = new Map<string, DreamRecord>();
     const validation = await validateStoryRequest(body, async (id) => {
-      const entity = await deps.strapi.getDream(id);
+      const entity = await deps.strapi.getDream(ownerId, id);
       const dream = entity ? normalizeDream(entity) : null;
       if (!dream) return false;
       loaded.set(id, dream);
@@ -49,7 +50,7 @@ export const registerStoryRoutes: RouteRegistrar = (app, deps) => {
         logger.error('story generation failed', undefined, { style, dreamCount: dreams.length, ...errorFields(err) });
         throw upstreamFailed('故事生成失败，请稍后重试');
       }
-      const saved = await deps.strapi.createStory({
+      const saved = await deps.strapi.createStory(ownerId, {
         title: generated.title,
         content: generated.content,
         style,
@@ -68,7 +69,7 @@ export const registerStoryRoutes: RouteRegistrar = (app, deps) => {
   });
 
   app.delete('/v1/stories/:id', owner, async (c) => {
-    const deleted = await deps.strapi.deleteStory(c.req.param('id'));
+    const deleted = await deps.strapi.deleteStory(c.get('ownerUserId'), c.req.param('id'));
     if (!deleted) throw notFound('故事不存在');
     return c.json({ deleted: true });
   });

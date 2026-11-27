@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import type { DreamEmotion } from '../../domain/types.js';
-import { documentIdString, type AgentTool } from './common.js';
+import { documentIdString, entryTypeOf, isVisible, type AgentTool, type EntryTypeValue } from './common.js';
 
 export const RAW_CONTENT_MAX = 2000;
 
@@ -12,6 +12,7 @@ export type GetDreamArgs = z.infer<typeof getDreamSchema>;
 
 export interface GetDreamData {
   documentId: string;
+  entryType: EntryTypeValue;
   title: string | null;
   summary: string | null;
   keywords: string[];
@@ -27,10 +28,11 @@ export interface GetDreamData {
 
 export const getDreamTool: AgentTool<GetDreamArgs, GetDreamData> = {
   name: 'get_dream',
-  description: '按 documentId 读取单条梦境的完整信息，包括摘要、情绪、标签和原文（原文最多 2000 字符）。',
+  description: '按 documentId 读取单条梦境、心情或日记的完整信息，含 entryType、摘要、情绪、标签和原文（原文最多 2000 字符）。',
   schema: getDreamSchema,
   run({ documentId }, ctx) {
-    const dream = ctx.dreams.find((d) => d.documentId === documentId);
+    // 三种类型都可读取；快照已限定为当前用户，pending 不可见
+    const dream = ctx.dreams.find((d) => d.documentId === documentId && isVisible(d));
     if (!dream) {
       return { ok: false, error: { code: 'not_found', message: `未找到梦境：${documentId}` } };
     }
@@ -40,6 +42,7 @@ export const getDreamTool: AgentTool<GetDreamArgs, GetDreamData> = {
       ok: true,
       data: {
         documentId: dream.documentId,
+        entryType: entryTypeOf(dream),
         title: dream.title ?? null,
         summary: dream.summary ?? null,
         keywords: dream.keywords ?? [],

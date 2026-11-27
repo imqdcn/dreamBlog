@@ -12,7 +12,7 @@ import { addTag, removeTag } from '../../domain/tags.js';
 import { validateDreamContent, validateFavoriteBody } from '../../domain/validation.js';
 import { EnrichmentQueue, type EnrichmentState } from '../../queue/enrichment-queue.js';
 import type { AppDeps, RouteRegistrar } from '../app.js';
-import { conflict, invalidArgument, notFound, requireOwner } from '../middleware.js';
+import { conflict, invalidArgument, notFound, requireUser } from '../middleware.js';
 
 async function readJsonObject(c: { req: { json(): Promise<unknown> } }): Promise<Record<string, unknown>> {
   let body: unknown;
@@ -36,12 +36,12 @@ function getQueue(deps: AppDeps): EnrichmentQueue {
 }
 
 export const registerDreamRoutes: RouteRegistrar = (app, deps) => {
-  const owner = requireOwner(deps);
+  const owner = requireUser(deps);
   const queue = getQueue(deps);
 
   /** 读取 Dream；不存在抛 404。 */
-  const loadDream = async (id: string) => {
-    const entity = await deps.strapi.getDream(id);
+  const loadDream = async (ownerId: string, id: string) => {
+    const entity = await deps.strapi.getDream(ownerId, id);
     if (!entity) throw notFound('梦境不存在');
     return { entity, dream: normalizeDream(entity) };
   };
@@ -60,7 +60,7 @@ export const registerDreamRoutes: RouteRegistrar = (app, deps) => {
     }
 
     const rawContent = body.content as string; // 保留原文，不 trim
-    const created = await deps.strapi.createDream({
+    const created = await deps.strapi.createDream(c.get('ownerUserId'), {
       rawContent,
       dreamedAt,
       source: 'web',
@@ -69,31 +69,31 @@ export const registerDreamRoutes: RouteRegistrar = (app, deps) => {
       tags: [],
     });
     if (created.documentId) {
-      queue.enqueue({ documentId: created.documentId, rawContent });
+      queue.enqueue({ ownerDocumentId: c.get('ownerUserId'), documentId: created.documentId, rawContent });
     }
     return c.json({ dream: created, enrichment: 'pending' as const }, 201);
   });
 
   /** 队列状态；过期或进程重启后无记录时，以 Backend 的 aiProcessed 推断。 */
-  const resolveStatus = async (id: string): Promise<EnrichmentState> => {
+  const resolveStatus = async (ownerId: string, id: string): Promise<EnrichmentState> => {
     const known = queue.getStatus(id);
     if (known) return known;
-    const { dream } = await loadDream(id);
+    const { dream } = await loadDream(ownerId, id);
     if (dream?.aiProcessed) return { status: 'done' };
     return { status: 'failed', error: 'enrichment_failed' };
   };
 
   app.get('/v1/dreams/:id/enrichment', owner, async (c) => {
-    return c.json(await resolveStatus(c.req.param('id')));
+    return c.json(await resolveStatus(c.get('ownerUserId'), c.req.param('id')));
   });
 
   app.post('/v1/dreams/:id/enrich', owner, async (c) => {
     const id = c.req.param('id');
-    const state = await resolveStatus(id);
+    const state = await resolveStatus(c.get('ownerUserId'), id);
     if (state.status !== 'failed') throw conflict('仅加工失败的梦境可以重试');
-    const { entity } = await loadDream(id);
+    const { entity } = await loadDream(c.get('ownerUserId'), id);
     const rawContent = typeof entity.rawContent === 'string' ? entity.rawContent : '';
-    queue.enqueue({ documentId: id, rawContent });
+    queue.enqueue({ ownerDocumentId: c.get('ownerUserId'), documentId: id, rawContent });
     return c.json({ status: 'pending' as const }, 202);
   });
 
@@ -107,7 +107,7 @@ export const registerDreamRoutes: RouteRegistrar = (app, deps) => {
     const value = body[field];
     if (typeof value !== 'string') throw invalidArgument(`${field} 必须是字符串`, [field]);
 
-    const { dream } = await loadDream(id);
+    const { dream } = await loadDream(c.get('ownerUserId'), id);
     const current = dream?.tags ?? [];
     let next: string[];
     if (hasAdd) {
@@ -117,7 +117,7 @@ export const registerDreamRoutes: RouteRegistrar = (app, deps) => {
     } else {
       next = removeTag(current, value);
     }
-    await deps.strapi.updateDream(id, { tags: next });
+    await deps.strapi.updateDream(c.get('ownerUserId'), id, { tags: next });
     return c.json({ tags: next });
   });
 
@@ -126,8 +126,8 @@ export const registerDreamRoutes: RouteRegistrar = (app, deps) => {
     const body = await readJsonObject(c);
     const fav = validateFavoriteBody(body);
     if (!fav.ok) throw invalidArgument(fav.error, ['isFavorite']);
-    await loadDream(id); // 404 时不创建任何记录
-    await deps.strapi.updateDream(id, { isFavorite: fav.value }); // StrapiError → 502
+    await loadDream(c.get('ownerUserId'), id); // 404 时不创建任何记录
+    await deps.strapi.updateDream(c.get('ownerUserId'), id, { isFavorite: fav.value }); // StrapiError → 502
     return c.json({ isFavorite: fav.value });
   });
 };

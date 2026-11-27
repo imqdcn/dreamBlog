@@ -33,6 +33,8 @@ export class WebSocketClientTransport implements Transport {
   onclose?: () => void;
   onerror?: (error: Error) => void;
   onmessage?: (message: JSONRPCMessage) => void;
+  /** 每次（含重连后）连接建立成功时触发，供连接池上报状态 */
+  onopen?: () => void;
 
   constructor(opts: WebSocketTransportOptions) {
     this.url = opts.url;
@@ -57,6 +59,7 @@ export class WebSocketClientTransport implements Transport {
         opened = true;
         this.reconnectAttempts = 0;
         logger.info('MCP 接入点连接成功');
+        this.onopen?.();
         resolve();
       });
 

@@ -12,6 +12,7 @@ import { ConfigError, loadConfig } from './config.js';
 import { registerAgentRoutes } from './http/routes/agent.js';
 import { registerAuthRoutes } from './http/routes/auth.js';
 import { registerDreamRoutes } from './http/routes/dreams.js';
+import { registerDeviceBindingRoutes } from './http/routes/device-binding.js';
 import { registerHealthRoutes } from './http/routes/health.js';
 import { registerStoryRoutes } from './http/routes/stories.js';
 import { registerUniverseRoutes } from './http/routes/universe.js';
@@ -19,7 +20,9 @@ import { createApp, PUBLIC_RATE_LIMIT, type AppDeps } from './http/app.js';
 import { LoginGuard } from './auth/login-guard.js';
 import { SlidingWindowLimiter } from './limits/sliding-window.js';
 import { OpenAiLlmClient } from './llm/client.js';
+import { assertLegacyOwnerExists } from './legacy-owner.js';
 import { logger, registerSecrets, setLogLevel } from './logger.js';
+import { QuotaService } from './limits/quota-service.js';
 import { EnrichmentQueue } from './queue/enrichment-queue.js';
 
 /** 加工队列排空上限（毫秒）。 */
@@ -41,7 +44,32 @@ export async function main(env: Record<string, string | undefined> = process.env
 
   setLogLevel(config.logLevel);
   const s = config.secrets;
-  registerSecrets([s.ownerPassphrase, s.sessionSecret, s.llmApiKey, s.strapiToken]);
+  registerSecrets([
+    s.ownerPassphrase,
+    s.sessionSecret,
+    s.llmApiKey,
+    s.strapiToken,
+    s.backendJwtSecret,
+    s.serviceToken,
+  ]);
+
+  if (config.legacyPassphraseLogin) {
+    // 需求 7.4：警告不含口令取值
+    logger.warn('LEGACY_PASSPHRASE_LOGIN 已开启：旧口令登录兼容模式生效，请在迁移完成后关闭');
+    // 需求 7.5：查不到 Legacy_Owner 时在监听前退出（超时 5 秒）
+    try {
+      await assertLegacyOwnerExists({
+        strapiUrl: config.strapiUrl,
+        token: s.strapiToken,
+        username: config.legacyOwnerUsername as string,
+      });
+    } catch (err) {
+      console.error(
+        `Studio_Service 启动失败：${err instanceof Error ? err.message : 'Legacy_Owner 校验失败'}`,
+      );
+      process.exit(1);
+    }
+  }
 
   const clock = {
     now: () => Date.now(),
@@ -60,7 +88,7 @@ export async function main(env: Record<string, string | undefined> = process.env
       }),
   };
 
-  const strapi = new StrapiClient({ baseUrl: config.strapiUrl, token: s.strapiToken });
+  const strapi = new StrapiClient({ baseUrl: config.strapiUrl, token: s.strapiToken, serviceToken: s.serviceToken });
   const dreamSource = new StrapiDreamSource({ baseUrl: config.strapiUrl, token: s.strapiToken });
   const llm = new OpenAiLlmClient({
     baseUrl: config.llm.baseUrl,
@@ -69,7 +97,15 @@ export async function main(env: Record<string, string | undefined> = process.env
   });
   const loginGuard = new LoginGuard();
   loginGuard.startSweeper();
-  const enrichmentQueue = new EnrichmentQueue({ llm, backend: strapi });
+  const enrichmentQueue = new EnrichmentQueue({
+    llm,
+    backend: strapi,
+    quota: new QuotaService({
+      backend: strapi,
+      dailyLimit: config.enrichmentQuotaDaily,
+      timezone: config.quotaTimezone,
+    }),
+  });
 
   const deps: AppDeps = {
     config,
@@ -77,6 +113,7 @@ export async function main(env: Record<string, string | undefined> = process.env
     loginGuard,
     publicLimiter: new SlidingWindowLimiter({ ...PUBLIC_RATE_LIMIT }),
     strapi,
+    userResolver: (id) => strapi.resolveUserDocumentId(id),
     dreamSource,
     llm,
     extras: { enrichmentQueue },
@@ -86,6 +123,7 @@ export async function main(env: Record<string, string | undefined> = process.env
       registerUniverseRoutes,
       registerDreamRoutes,
       registerStoryRoutes,
+      registerDeviceBindingRoutes,
       registerAgentRoutes,
     ],
   };

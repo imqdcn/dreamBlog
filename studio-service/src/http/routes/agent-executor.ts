@@ -31,7 +31,7 @@ export function buildAgentConfig(deps: AppDeps): AgentConfig {
 }
 
 export function createRunExecutorFor(deps: AppDeps, memory: SessionMemory): RunExecutor {
-  return ({ runId, sid, question, signal, onProgress }) => {
+  return ({ runId, ownerUserId, question, signal, onProgress }) => {
     const tz = deps.config.timezone || DEFAULT_TIMEZONE;
     return runAgent(
       {
@@ -39,10 +39,10 @@ export function createRunExecutorFor(deps: AppDeps, memory: SessionMemory): RunE
         tools: createToolRegistry(createDreamTools(tz), {
           today: () => formatDateInTz(deps.clock.now(), tz),
         }),
-        source: deps.dreamSource,
+        source: deps.dreamSource.forOwner(ownerUserId),
         clock: deps.clock,
         config: buildAgentConfig(deps),
-        history: memory.get(sid, deps.clock.now()),
+        history: memory.get(ownerUserId, deps.clock.now()),
         signal,
         onProgress,
         newId: () => runId,

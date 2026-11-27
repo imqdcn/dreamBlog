@@ -3,13 +3,19 @@
  *
  * - 进程内单 worker FIFO：任务串行消费
  * - 成功后一次 PUT 回写 title/summary/keywords/emotion/emotionScore/aiProcessed:true，clarity 有值才附带
- * - 状态保存在 Map<documentId, {status, error?}>，自最近一次状态变更起保留 30 分钟
+ * - 状态保存在 Map<`${ownerUserId}:${documentId}`, {status, error?}>，自最近一次状态变更起保留 30 分钟
+ * - 按 entryType 选加工规则（需求 12.13）；非 dream 不写 clarity
+ * - 执行前检查并计入每日额度（需求 13.2、13.3）；用尽则标记 failed/quota_exceeded，不调用 LLM
+ * - pending 条目从不入队（需求 11.9）
  * - 失败时不写 Backend：原文保留，aiProcessed 保持 false，状态为 failed
+ * - 日志含 userId/entryType，不含 rawContent
  */
 import type { LlmClient } from '../agent/types.js';
 import type { DreamWrite } from '../backend/strapi-client.js';
 import { LlmTransientError } from '../llm/client.js';
 import { enrichDream, type DreamEnrichment } from '../llm/enrich.js';
+import type { EntryType } from '../llm/enrichment-rules.js';
+import type { EnrichmentQuota } from '../limits/quota-service.js';
 import { logger } from '../logger.js';
 
 export type EnrichmentStatus = 'pending' | 'done' | 'failed';
@@ -20,15 +26,30 @@ export interface EnrichmentState {
 }
 
 export interface EnrichmentJob {
+  /** 条目所属用户 documentId，回写时据此校验归属 */
+  ownerUserId: string;
   documentId: string;
   rawContent: string;
+  /** 条目类型，缺省按 dream 加工 */
+  entryType?: EntryType;
+  /** 条目状态；pending 从不加工 */
+  status?: 'pending' | 'confirmed';
+}
+
+/** 额度用尽时写入状态与 enrichmentError 的错误码 */
+export const QUOTA_EXCEEDED = 'quota_exceeded';
+
+export function statusKey(ownerUserId: string, documentId: string): string {
+  return `${ownerUserId}:${documentId}`;
 }
 
 export const ENRICHMENT_STATUS_TTL_MS = 30 * 60 * 1000;
 
 export interface EnrichmentQueueOptions {
   llm: LlmClient;
-  backend: { updateDream(documentId: string, patch: DreamWrite): Promise<unknown> };
+  /** 每日额度；缺省不限制 */
+  quota?: EnrichmentQuota;
+  backend: { updateDream(ownerUserId: string, documentId: string, patch: DreamWrite): Promise<unknown> };
   /** 默认 Date.now */
   now?: () => number;
   /** 瞬时 LLM 错误的额外重试次数，默认 2 */
@@ -56,18 +77,20 @@ export class EnrichmentQueue {
     this.llmTimeoutMs = opts.llmTimeoutMs ?? 60_000;
   }
 
-  /** 入队并置为 pending；立即返回。同一 documentId 已在排队时不重复入队。 */
+  /** 入队并置为 pending；立即返回。同一 owner+documentId 已在排队时不重复入队；pending 条目不入队。 */
   enqueue(job: EnrichmentJob): void {
-    if (this.jobs.some((j) => j.documentId === job.documentId)) return;
-    this.setState(job.documentId, { status: 'pending' });
+    if (job.status === 'pending') return;
+    const key = statusKey(job.ownerUserId, job.documentId);
+    if (this.jobs.some((j) => statusKey(j.ownerUserId, j.documentId) === key)) return;
+    this.setState(key, { status: 'pending' });
     this.jobs.push(job);
     if (!this.running) void this.run();
   }
 
   /** 查询状态；超过 30 分钟的记录视为不存在（返回 undefined）。 */
-  getStatus(documentId: string): EnrichmentState | undefined {
+  getStatus(ownerUserId: string, documentId: string): EnrichmentState | undefined {
     this.sweep();
-    const s = this.states.get(documentId);
+    const s = this.states.get(statusKey(ownerUserId, documentId));
     if (!s) return undefined;
     return s.error !== undefined ? { status: s.status, error: s.error } : { status: s.status };
   }
@@ -89,8 +112,8 @@ export class EnrichmentQueue {
     if (timer) clearTimeout(timer);
   }
 
-  private setState(documentId: string, s: EnrichmentState): void {
-    this.states.set(documentId, { ...s, at: this.now() });
+  private setState(key: string, s: EnrichmentState): void {
+    this.states.set(key, { ...s, at: this.now() });
   }
 
   private sweep(): void {
@@ -115,12 +138,12 @@ export class EnrichmentQueue {
     }
   }
 
-  private async enrichWithRetry(rawContent: string): Promise<DreamEnrichment> {
+  private async enrichWithRetry(rawContent: string, entryType: EntryType = 'dream'): Promise<DreamEnrichment> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await enrichDream(this.opts.llm, rawContent, {
           signal: AbortSignal.timeout(this.llmTimeoutMs),
-        });
+        }, entryType);
       } catch (err) {
         if (!(err instanceof LlmTransientError) || attempt >= this.maxRetries) throw err;
         await new Promise((r) => setTimeout(r, this.retryDelayMs * 2 ** attempt));
@@ -129,15 +152,40 @@ export class EnrichmentQueue {
   }
 
   private async process(job: EnrichmentJob): Promise<void> {
+    const entryType = job.entryType ?? 'dream';
+    const key = statusKey(job.ownerUserId, job.documentId);
+    const logCtx = { userId: job.ownerUserId, entryType, documentId: job.documentId };
+
+    if (this.opts.quota) {
+      let allowed: boolean;
+      try {
+        allowed = await this.opts.quota.tryConsume(job.ownerUserId);
+      } catch (err) {
+        logger.warn('额度检查失败，跳过加工', undefined, { ...logCtx, reason: (err as Error).message });
+        this.setState(key, { status: 'failed', error: 'enrichment_failed' });
+        return;
+      }
+      if (!allowed) {
+        logger.info('额度已用尽，跳过加工（quota skip）', undefined, { ...logCtx, quotaSkip: true });
+        this.setState(key, { status: 'failed', error: QUOTA_EXCEEDED });
+        try {
+          await this.opts.backend.updateDream(job.ownerUserId, job.documentId, {
+            aiProcessed: false,
+            enrichmentError: QUOTA_EXCEEDED,
+          });
+        } catch (err) {
+          logger.warn('额度跳过标记回写失败', undefined, { ...logCtx, reason: (err as Error).message });
+        }
+        return;
+      }
+    }
+
     let enrichment: DreamEnrichment;
     try {
-      enrichment = await this.enrichWithRetry(job.rawContent);
+      enrichment = await this.enrichWithRetry(job.rawContent, entryType);
     } catch (err) {
-      logger.warn('Dream 加工失败，保留原文', undefined, {
-        documentId: job.documentId,
-        reason: (err as Error).message,
-      });
-      this.setState(job.documentId, { status: 'failed', error: 'enrichment_failed' });
+      logger.warn('加工失败，保留原文', undefined, { ...logCtx, reason: (err as Error).message });
+      this.setState(key, { status: 'failed', error: 'enrichment_failed' });
       return;
     }
 
@@ -147,18 +195,16 @@ export class EnrichmentQueue {
       keywords: enrichment.keywords,
       emotion: enrichment.emotion,
       emotionScore: enrichment.emotionScore,
-      ...(enrichment.clarity !== undefined ? { clarity: enrichment.clarity } : {}),
+      ...(entryType === 'dream' && enrichment.clarity !== undefined ? { clarity: enrichment.clarity } : {}),
       aiProcessed: true,
+      enrichmentError: null,
     };
     try {
-      await this.opts.backend.updateDream(job.documentId, patch);
-      this.setState(job.documentId, { status: 'done' });
+      await this.opts.backend.updateDream(job.ownerUserId, job.documentId, patch);
+      this.setState(key, { status: 'done' });
     } catch (err) {
-      logger.error('Dream 加工回写失败，保留原文', undefined, {
-        documentId: job.documentId,
-        reason: (err as Error).message,
-      });
-      this.setState(job.documentId, { status: 'failed', error: 'writeback_failed' });
+      logger.error('加工回写失败，保留原文', undefined, { ...logCtx, reason: (err as Error).message });
+      this.setState(key, { status: 'failed', error: 'writeback_failed' });
     }
   }
 }

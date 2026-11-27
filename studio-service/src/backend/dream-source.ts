@@ -27,6 +27,10 @@ export interface StrapiDreamSourceOptions {
   limit?: number;
 }
 
+const ENTRY_TYPES = ['dream', 'mood', 'diary'] as const;
+const STATUSES = ['pending', 'confirmed'] as const;
+const OWNER_FILTER = 'filters[owner][documentId][$eq]';
+
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const strArr = (v: unknown): string[] =>
@@ -63,14 +67,21 @@ export function normalizeDream(raw: unknown): DreamRecord | null {
     aiProcessed: r.aiProcessed === true,
     isFavorite: r.isFavorite === true,
     source: str(r.source),
+    entryType: ENTRY_TYPES.find((t) => t === r.entryType),
+    status: STATUSES.find((t) => t === r.status),
+    enrichmentError: str(r.enrichmentError),
   };
+}
+
+function requireOwner(id: unknown): asserts id is string {
+  if (typeof id !== 'string' || id.trim() === '') throw new DreamSourceError('缺少 ownerDocumentId');
 }
 
 /**
  * 基于 Strapi REST 的只读数据源。只发 GET；不重试；
  * 整个 listAll 受调用方传入的 AbortSignal 约束（设计第 3 节、需求 9.11）。
  */
-export class StrapiDreamSource implements ReadOnlyDreamSource {
+export class StrapiDreamSource {
   private readonly baseUrl: string;
   private readonly token: string;
   private readonly fetchImpl: typeof fetch;
@@ -85,14 +96,31 @@ export class StrapiDreamSource implements ReadOnlyDreamSource {
     this.limit = opts.limit ?? SNAPSHOT_LIMIT;
   }
 
-  async listAll(signal: AbortSignal): Promise<DreamRecord[]> {
+  /** 绑定到某个 owner 的只读视图（给 Agent 工具与图谱使用），仅含 confirmed 条目 */
+  forOwner(ownerDocumentId: string): ReadOnlyDreamSource {
+    requireOwner(ownerDocumentId);
+    return {
+      listAll: (signal) => this.listAll(ownerDocumentId, signal),
+      getByDocumentId: (id, signal) => this.getByDocumentId(ownerDocumentId, id, signal),
+    };
+  }
+
+  /** 列出 owner 的条目；默认只返回 status=confirmed（status:'pending' 仅取待确认） */
+  async listAll(
+    ownerDocumentId: string,
+    signal: AbortSignal,
+    opts: { status?: 'confirmed' | 'pending' } = {}
+  ): Promise<DreamRecord[]> {
+    requireOwner(ownerDocumentId);
+    const status = opts.status ?? 'confirmed';
     const out: DreamRecord[] = [];
     let truncated = false;
     let page = 1;
     let pageCount = 1;
     do {
       const qs =
-        `sort=dreamedAt:desc&pagination[page]=${page}&pagination[pageSize]=${PAGE_SIZE}&populate=*`;
+        `${OWNER_FILTER}=${encodeURIComponent(ownerDocumentId)}` +
+        `&filters[status][$eq]=${status}&sort=dreamedAt:desc&pagination[page]=${page}&pagination[pageSize]=${PAGE_SIZE}&populate=*`;
       const json = (await this.get(`/api/dreams?${qs}`, signal)) as {
         data?: unknown[];
         meta?: { pagination?: { pageCount?: number } };
@@ -113,16 +141,15 @@ export class StrapiDreamSource implements ReadOnlyDreamSource {
     return truncated ? out.slice(0, this.limit) : out;
   }
 
-  async getByDocumentId(id: string, signal: AbortSignal): Promise<DreamRecord | null> {
-    try {
-      const json = (await this.get(`/api/dreams/${encodeURIComponent(id)}?populate=*`, signal)) as {
-        data?: unknown;
-      };
-      return normalizeDream(json.data);
-    } catch (err) {
-      if (err instanceof DreamSourceError && err.status === 404) return null;
-      throw err;
-    }
+  /** 按 documentId 取 owner 名下的 confirmed 条目；不存在或不属于该 owner 返回 null */
+  async getByDocumentId(ownerDocumentId: string, id: string, signal: AbortSignal): Promise<DreamRecord | null> {
+    requireOwner(ownerDocumentId);
+    const qs =
+      `${OWNER_FILTER}=${encodeURIComponent(ownerDocumentId)}` +
+      `&filters[documentId][$eq]=${encodeURIComponent(id)}&filters[status][$eq]=confirmed` +
+      `&pagination[pageSize]=1&populate=*`;
+    const json = (await this.get(`/api/dreams?${qs}`, signal)) as { data?: unknown[] };
+    return normalizeDream(json.data?.[0]);
   }
 
   private async get(path: string, signal: AbortSignal): Promise<unknown> {

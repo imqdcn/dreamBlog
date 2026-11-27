@@ -6,7 +6,10 @@ export type DreamEmotion =
   | 'anxious'
   | 'fearful'
   | 'sad'
-  | 'bizarre';
+  | 'bizarre'
+  | 'angry'
+  | 'tired'
+  | 'excited';
 
 /** 与 Strapi 响应规整后的内部形态 */
 export interface DreamRecord {
@@ -25,6 +28,9 @@ export interface DreamRecord {
   aiProcessed: boolean;
   isFavorite: boolean;
   source?: string;
+  entryType?: 'dream' | 'mood' | 'diary';
+  status?: 'pending' | 'confirmed';
+  enrichmentError?: string;
 }
 
 /** 相似度、星图等只依赖的最小字段集合 */

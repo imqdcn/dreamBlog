@@ -4,7 +4,7 @@
  */
 import { getUniverseCached } from '../../domain/similarity.js';
 import type { RouteRegistrar } from '../app.js';
-import { invalidArgument } from '../middleware.js';
+import { invalidArgument, requireUser } from '../middleware.js';
 
 export const DEFAULT_UNIVERSE_THRESHOLD = 0.3;
 
@@ -18,9 +18,9 @@ function parseThreshold(raw: string | undefined): number {
 }
 
 export const registerUniverseRoutes: RouteRegistrar = (app, deps) => {
-  app.get('/v1/universe', async (c) => {
+  app.get('/v1/universe', requireUser(deps), async (c) => {
     const threshold = parseThreshold(c.req.query('threshold'));
-    const dreams = await deps.dreamSource.listAll(c.req.raw.signal);
+    const dreams = await deps.dreamSource.forOwner(c.get('ownerUserId')).listAll(c.req.raw.signal);
     // getUniverseCached 在 Dream 少于 2 条时由 buildUniverse 返回空 edges。
     const universe = getUniverseCached(dreams, threshold, deps.clock.now());
     return c.json(universe);

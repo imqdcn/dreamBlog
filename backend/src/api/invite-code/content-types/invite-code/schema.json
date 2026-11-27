@@ -1,0 +1,35 @@
+{
+  "kind": "collectionType",
+  "collectionName": "invite_codes",
+  "info": {
+    "singularName": "invite-code",
+    "pluralName": "invite-codes",
+    "displayName": "Invite Code",
+    "description": "一次性邀请码，用于受控注册"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "minLength": 16,
+      "private": true
+    },
+    "expiresAt": {
+      "type": "datetime",
+      "required": true
+    },
+    "usedAt": {
+      "type": "datetime"
+    },
+    "usedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    }
+  }
+}

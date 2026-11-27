@@ -1,6 +1,6 @@
 /**
  * Run 注册表与进度快照（设计 7.12；需求 10.1、10.9、10.10、10.14、13.10、14.2）。
- * - 同一 sid 同时只允许一个运行中的 Run，否则返回 busy
+ * - 同一 ownerUserId 同时只允许一个运行中的 Run，否则返回 busy
  * - runId = crypto.randomUUID()，所有日志行带 runId
  * - 120 秒总超时由 setTimeout 触发 abort('timeout')，Run 结束时清除
  * - Run 结束后在内存保留 10 分钟供 progress 查询
@@ -43,7 +43,7 @@ export interface ProgressSnapshot {
 
 export interface RunHandle {
   runId: string;
-  sid: string;
+  ownerUserId: string;
   question: string;
   abort: AbortController;
   cancelled: boolean;
@@ -54,7 +54,7 @@ export interface RunHandle {
 /** 实际执行 Run 的函数（通常是 runAgent 的封装）。 */
 export type RunExecutor = (ctx: {
   runId: string;
-  sid: string;
+  ownerUserId: string;
   question: string;
   signal: AbortSignal;
   onProgress: (e: ProgressEvent) => void;
@@ -96,7 +96,7 @@ export function applyProgress(p: ProgressSnapshot, e: ProgressEvent): void {
 
 export class RunRegistry {
   private readonly runs = new Map<string, RunHandle>();
-  private readonly active = new Map<string, string>(); // sid -> runId
+  private readonly active = new Map<string, string>(); // ownerUserId -> runId
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly timeoutMs: number;
   private readonly retentionMs: number;
@@ -115,16 +115,16 @@ export class RunRegistry {
     this.clearT = opts.clearTimeout ?? clearTimeout;
   }
 
-  /** 同一 sid 已有运行中的 Run → busy（需求 10.14）。 */
-  start(sid: string, question: string): RunHandle | { error: 'busy' } {
-    if (this.active.has(sid)) return { error: 'busy' };
+  /** 同一 ownerUserId 已有运行中的 Run → busy（需求 10.14）。 */
+  start(ownerUserId: string, question: string): RunHandle | { error: 'busy' } {
+    if (this.active.has(ownerUserId)) return { error: 'busy' };
 
     const runId = this.newId();
     const abort = new AbortController();
     const progress: ProgressSnapshot = { runId, state: 'running', currentStep: 0, steps: [] };
-    const handle = { runId, sid, question, abort, cancelled: false, progress } as RunHandle;
+    const handle = { runId, ownerUserId, question, abort, cancelled: false, progress } as RunHandle;
 
-    this.active.set(sid, runId);
+    this.active.set(ownerUserId, runId);
     this.runs.set(runId, handle);
     logger.info('run started', runId);
 
@@ -140,7 +140,7 @@ export class RunRegistry {
       try {
         const result = await this.executor({
           runId,
-          sid,
+          ownerUserId,
           question,
           signal: abort.signal,
           onProgress: (e) => applyProgress(progress, e),
@@ -183,9 +183,9 @@ export class RunRegistry {
     h.abort.abort('cancelled');
   }
 
-  /** 该 sid 是否有运行中的 Run（不改变状态，用于在限流计数前做并发检查）。 */
-  isActive(sid: string): boolean {
-    return this.active.has(sid);
+  /** 该 ownerUserId 是否有运行中的 Run（不改变状态，用于在限流计数前做并发检查）。 */
+  isActive(ownerUserId: string): boolean {
+    return this.active.has(ownerUserId);
   }
 
   /** 运行中的 Run 数量。 */
@@ -224,7 +224,7 @@ export class RunRegistry {
     const t = this.timers.get(h.runId);
     if (t) this.clearT(t);
     this.timers.delete(h.runId);
-    if (this.active.get(h.sid) === h.runId) this.active.delete(h.sid);
+    if (this.active.get(h.ownerUserId) === h.runId) this.active.delete(h.ownerUserId);
     const evict = this.setT(() => this.runs.delete(h.runId), this.retentionMs);
     // 保留期定时器不阻止进程退出
     (evict as { unref?: () => void }).unref?.();

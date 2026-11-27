@@ -1,18 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
+import { signBackendJwt } from '../auth/jwt.js';
 import { signSession } from '../auth/session.js';
 import { SlidingWindowLimiter } from '../limits/sliding-window.js';
 import { createApp, type AppDeps } from './app.js';
-import { ApiError, parseJsonBody, requireOwner } from './middleware.js';
+import { ApiError, parseJsonBody, requireUser } from './middleware.js';
 
 const SECRET = 'secret-secret-secret';
 const ORIGIN = 'https://site.example';
 let now = 1_700_000_000_000;
 
+const resolver = vi.fn(async (id: number) => (id === 1 ? 'user-doc-1' : null));
+
 function makeDeps(spy = vi.fn()): AppDeps {
   const deps = {
-    config: { corsOrigins: [ORIGIN], trustProxy: false, secrets: { sessionSecret: SECRET } },
+    config: { corsOrigins: [ORIGIN], trustProxy: false, secrets: { backendJwtSecret: SECRET } },
     clock: { now: () => now, sleep: async () => {} },
     loginGuard: {},
+    userResolver: resolver,
     publicLimiter: new SlidingWindowLimiter({ limit: 60, windowMs: 60_000 }),
     strapi: {},
     dreamSource: {},
@@ -20,9 +24,9 @@ function makeDeps(spy = vi.fn()): AppDeps {
     routes: [
       (app, d) => {
         app.get('/v1/universe', (c) => c.json({ ok: true }));
-        app.get('/v1/owner', requireOwner(d), (c) => {
+        app.get('/v1/owner', requireUser(d), (c) => {
           spy();
-          return c.json({ ok: true });
+          return c.json({ ok: true, ownerUserId: c.get('ownerUserId') });
         });
         app.get('/v1/boom', () => {
           throw new Error('secret detail');
@@ -65,11 +69,39 @@ describe('createApp', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('accepts a valid session', async () => {
+  it('accepts a valid JWT and exposes the documentId, ignoring client-supplied ids', async () => {
     const app = createApp(makeDeps());
-    const { token } = signSession(SECRET, now);
-    const res = await app.request('/v1/owner', { headers: { Authorization: `Bearer ${token}` } });
+    const { token } = signBackendJwt(SECRET, 1, now);
+    const res = await app.request('/v1/owner?ownerUserId=evil', {
+      headers: { Authorization: `Bearer ${token}`, 'x-owner-user-id': 'evil' },
+    });
     expect(res.status).toBe(200);
+    expect((await res.json()).ownerUserId).toBe('user-doc-1');
+  });
+
+  it('rejects old Owner_Session tokens, expired JWTs and unknown users (not cached)', async () => {
+    const spy = vi.fn();
+    const app = createApp(makeDeps(spy));
+    const old = signSession(SECRET, now).token;
+    const expired = signBackendJwt(SECRET, 1, now - 13 * 3600_000).token;
+    const unknown = signBackendJwt(SECRET, 99, now).token;
+    resolver.mockClear();
+    for (const t of [old, expired, unknown, unknown]) {
+      const res = await app.request('/v1/owner', { headers: { Authorization: `Bearer ${t}` } });
+      expect(res.status).toBe(401);
+    }
+    expect(spy).not.toHaveBeenCalled();
+    expect(resolver).toHaveBeenCalledTimes(2); // 未知用户每次都重新解析
+  });
+
+  it('caches id -> documentId after a successful resolve', async () => {
+    const app = createApp(makeDeps());
+    const { token } = signBackendJwt(SECRET, 1, now);
+    resolver.mockClear();
+    for (let i = 0; i < 3; i++) {
+      await app.request('/v1/owner', { headers: { Authorization: `Bearer ${token}` } });
+    }
+    expect(resolver).toHaveBeenCalledTimes(1);
   });
 
   it('rate-limits public endpoints at 60/min per address', async () => {

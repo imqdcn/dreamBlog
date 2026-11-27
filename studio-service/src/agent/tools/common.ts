@@ -44,6 +44,27 @@ export const dateString = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式须为 YYYY-MM-DD')
   .refine((s) => isValidDateKey(s), { message: '须为有效的日历日期（YYYY-MM-DD）' });
 
+/** 具体的条目类型 */
+export type EntryTypeValue = 'dream' | 'mood' | 'diary';
+export const ENTRY_TYPES: readonly EntryTypeValue[] = ['dream', 'mood', 'diary'];
+
+/** 可选 entryType 参数（需求 15.2）：dream | mood | diary | all，默认 dream */
+export const entryTypeParam = z
+  .enum(['dream', 'mood', 'diary', 'all'])
+  .default('dream')
+  .describe('条目类型：dream 梦境（默认）、mood 心情、diary 日记、all 三种混合（结果逐项标注 entryType）');
+
+/** 缺省 entryType 视为 dream（历史数据） */
+export const entryTypeOf = (d: Pick<DreamRecord, 'entryType'>): EntryTypeValue => d.entryType ?? 'dream';
+
+/** 仅 confirmed 的 Entry 可见（需求 15.1）；缺省 status 视为 confirmed（历史数据） */
+export const isVisible = (d: Pick<DreamRecord, 'status'>): boolean => d.status !== 'pending';
+
+/** 过滤出可见且匹配 entryType 的 Entry；all 保留三种类型 */
+export function selectEntries(dreams: readonly DreamRecord[], entryType: EntryTypeValue | 'all'): DreamRecord[] {
+  return dreams.filter((d) => isVisible(d) && (entryType === 'all' || entryTypeOf(d) === entryType));
+}
+
 /** documentId：1–100 字符 */
 export const documentIdString = z.string().min(1).max(100);
 

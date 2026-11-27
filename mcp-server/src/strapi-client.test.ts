@@ -16,7 +16,7 @@ describe('StrapiClient.createDream', () => {
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    const res = await client.createDream({ rawContent: '梦' });
+    const res = await client.createDream('own', { rawContent: '梦' });
     expect(res.id).toBe(1);
     expect(res.documentId).toBe('abc');
 
@@ -37,7 +37,7 @@ describe('StrapiClient.createDream', () => {
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    await expect(client.createDream({ rawContent: '梦' })).rejects.toThrow(/403/);
+    await expect(client.createDream('own', { rawContent: '梦' })).rejects.toThrow(/403/);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
@@ -50,7 +50,7 @@ describe('StrapiClient.createDream', () => {
       retryBaseDelayMs: 1,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    await expect(client.createDream({ rawContent: '梦' })).rejects.toThrow();
+    await expect(client.createDream('own', { rawContent: '梦' })).rejects.toThrow();
     // 初次 + 2 次重试 = 3
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
@@ -68,23 +68,35 @@ describe('StrapiClient.createDream', () => {
       retryBaseDelayMs: 1,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    const res = await client.createDream({ rawContent: '梦' });
+    const res = await client.createDream('own', { rawContent: '梦' });
     expect(res.id).toBe(7);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });
 
+/** GET（归属校验）返回命中，其余方法交给 other */
+function ownedThen(other: (n: number) => Response | Promise<Response>) {
+  let n = 0;
+  return vi.fn(async (_url: unknown, init?: RequestInit) => {
+    if (!init?.method || init.method === 'GET') return okResponse([{ documentId: 'abc' }]);
+    n += 1;
+    return other(n);
+  });
+}
+
 describe('StrapiClient.updateDream', () => {
-  it('以 PUT /api/dreams/:documentId 回写字段', async () => {
-    const fetchImpl = vi.fn(async () => okResponse({ id: 1, documentId: 'abc' }));
+  it('以 PUT /api/dreams/:documentId 回写字段（先校验归属）', async () => {
+    const fetchImpl = ownedThen(() => okResponse({ id: 1, documentId: 'abc' }));
     const client = new StrapiClient({
       baseUrl: 'http://localhost:1337',
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    await client.updateDream('abc', { title: '飞翔', aiProcessed: true });
+    await client.updateDream('own', 'abc', { title: '飞翔', aiProcessed: true });
 
-    const [url, init] = fetchImpl.mock.calls[0];
+    const [ownUrl] = fetchImpl.mock.calls[0];
+    expect(decodeURIComponent(ownUrl as string)).toContain('filters[owner][documentId][$eq]=own');
+    const [url, init] = fetchImpl.mock.calls[1];
     expect(url).toBe('http://localhost:1337/api/dreams/abc');
     expect((init as RequestInit).method).toBe('PUT');
     const headers = (init as RequestInit).headers as Record<string, string>;
@@ -94,19 +106,30 @@ describe('StrapiClient.updateDream', () => {
     expect(body.data.aiProcessed).toBe(true);
   });
 
-  it('4xx 不重试直接抛错', async () => {
-    const fetchImpl = vi.fn(async () => new Response('not found', { status: 404 }));
+  it('不属于该 owner 时不发 PUT 并抛不存在', async () => {
+    const fetchImpl = vi.fn(async () => okResponse([]));
     const client = new StrapiClient({
       baseUrl: 'http://localhost:1337',
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    await expect(client.updateDream('abc', { aiProcessed: true })).rejects.toThrow(/404/);
+    await expect(client.updateDream('own', 'abc', { aiProcessed: true })).rejects.toThrow(/404/);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('4xx 不重试直接抛错', async () => {
+    const fetchImpl = ownedThen(() => new Response('not found', { status: 404 }));
+    const client = new StrapiClient({
+      baseUrl: 'http://localhost:1337',
+      token: 'tok',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await expect(client.updateDream('own', 'abc', { aiProcessed: true })).rejects.toThrow(/404/);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it('5xx 会重试', async () => {
-    const fetchImpl = vi.fn(async () => new Response('err', { status: 500 }));
+    const fetchImpl = ownedThen(() => new Response('err', { status: 500 }));
     const client = new StrapiClient({
       baseUrl: 'http://localhost:1337',
       token: 'tok',
@@ -114,8 +137,8 @@ describe('StrapiClient.updateDream', () => {
       retryBaseDelayMs: 1,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    await expect(client.updateDream('abc', { aiProcessed: true })).rejects.toThrow();
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    await expect(client.updateDream('own', 'abc', { aiProcessed: true })).rejects.toThrow();
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -139,11 +162,12 @@ describe('StrapiClient.listUnprocessed', () => {
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    const res = await client.listUnprocessed();
+    const res = await client.listUnprocessed('own');
     expect(res).toEqual([{ documentId: 'a', rawContent: '梦1' }]);
 
     const url = fetchImpl.mock.calls[0][0] as string;
     expect(url).toContain('filters%5BaiProcessed%5D%5B%24eq%5D=false');
+    expect(decodeURIComponent(url)).toContain('filters[owner][documentId][$eq]=own');
   });
 
   it('自动翻页拉全量', async () => {
@@ -156,7 +180,7 @@ describe('StrapiClient.listUnprocessed', () => {
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    const res = await client.listUnprocessed();
+    const res = await client.listUnprocessed('own');
     expect(res.map((r) => r.documentId)).toEqual(['a', 'b']);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
@@ -177,7 +201,7 @@ describe('StrapiClient.listUnprocessed', () => {
       token: 'tok',
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    const res = await client.listUnprocessed();
+    const res = await client.listUnprocessed('own');
     expect(res).toEqual([{ documentId: 'a', rawContent: '1' }]);
   });
 
@@ -186,8 +210,122 @@ describe('StrapiClient.listUnprocessed', () => {
     const client = new StrapiClient({
       baseUrl: 'http://localhost:1337',
       token: 'tok',
+      retryBaseDelayMs: 1,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    await expect(client.listUnprocessed()).rejects.toThrow(/500/);
+    await expect(client.listUnprocessed('own')).rejects.toThrow(/500/);
+  });
+});
+
+function clientWith(fetchImpl: unknown) {
+  return new StrapiClient({
+    baseUrl: 'http://localhost:1337',
+    token: 'tok',
+    fetchImpl: fetchImpl as typeof fetch,
+  });
+}
+
+describe('StrapiClient owner 约束', () => {
+  it('createDream 写入 owner 与新字段', async () => {
+    const fetchImpl = vi.fn(async () => okResponse({ id: 1, documentId: 'd' }));
+    await clientWith(fetchImpl).createDream('own', {
+      rawContent: 'x',
+      entryType: 'mood',
+      status: 'pending',
+      enrichmentError: null,
+    });
+    const body = JSON.parse((fetchImpl.mock.calls[0] as any)[1].body);
+    expect(body.data).toMatchObject({ owner: 'own', entryType: 'mood', status: 'pending' });
+  });
+
+  it('owner 为空时拒绝（不发请求）', async () => {
+    const fetchImpl = vi.fn();
+    const c = clientWith(fetchImpl);
+    await expect(c.createDream('', { rawContent: 'x' })).rejects.toThrow();
+    await expect(c.countPendingEntries('')).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('getPendingEntry / getLatestPendingEntry / countPendingEntries 都带 owner 过滤', async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          data: [{ documentId: 'p1', rawContent: 'r', entryType: 'diary' }],
+          meta: { pagination: { total: 3 } },
+        }),
+        { status: 200 }
+      )
+    );
+    const c = clientWith(fetchImpl);
+    expect(await c.getPendingEntry('own', 'p1')).toEqual({
+      documentId: 'p1',
+      rawContent: 'r',
+      entryType: 'diary',
+    });
+    expect((await c.getLatestPendingEntry('own'))?.documentId).toBe('p1');
+    expect(await c.countPendingEntries('own')).toBe(3);
+    for (const call of fetchImpl.mock.calls as any[]) {
+      const u = decodeURIComponent(call[0] as string);
+      expect(u).toContain('filters[owner][documentId][$eq]=own');
+      expect(u).toContain('filters[status][$eq]=pending');
+    }
+  });
+
+  it('deleteDream 先校验归属再 DELETE', async () => {
+    const fetchImpl = ownedThen(() => new Response(null, { status: 204 }));
+    await clientWith(fetchImpl).deleteDream('own', 'abc');
+    expect((fetchImpl.mock.calls[1] as any)[1].method).toBe('DELETE');
+  });
+});
+
+describe('StrapiClient 额度与 Legacy_Owner', () => {
+  it('resolveOwnerByUsername 解析数组响应', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify([{ id: 5, documentId: 'u-doc' }]), { status: 200 })
+    );
+    expect(await clientWith(fetchImpl).resolveOwnerByUsername('alice')).toEqual({
+      documentId: 'u-doc',
+      id: 5,
+    });
+  });
+
+  it('resolveOwnerByUsername 找不到返回 null', async () => {
+    const fetchImpl = vi.fn(async () => new Response('[]', { status: 200 }));
+    expect(await clientWith(fetchImpl).resolveOwnerByUsername('x')).toBeNull();
+  });
+
+  it('saveEnrichmentQuota：无记录则 POST，有记录则 PUT', async () => {
+    const post = vi.fn(async (_u: unknown, init?: RequestInit) =>
+      init?.method === 'POST' ? okResponse({ id: 1 }) : okResponse([])
+    );
+    await clientWith(post).saveEnrichmentQuota('own', '2025-01-01', {
+      enrichmentCount: 2,
+      callTimestamps: [1],
+    });
+    const postCall = post.mock.calls[1] as any;
+    expect(postCall[1].method).toBe('POST');
+    expect(JSON.parse(postCall[1].body).data).toMatchObject({ owner: 'own', quotaDate: '2025-01-01' });
+
+    const put = vi.fn(async (_u: unknown, init?: RequestInit) =>
+      init?.method === 'PUT'
+        ? okResponse({ id: 1 })
+        : okResponse([{ documentId: 'q1', enrichmentCount: 1, callTimestamps: [1] }])
+    );
+    await clientWith(put).saveEnrichmentQuota('own', '2025-01-01', {
+      enrichmentCount: 2,
+      callTimestamps: [1, 2],
+    });
+    expect((put.mock.calls[1] as any)[0]).toBe('http://localhost:1337/api/enrichment-quotas/q1');
+  });
+
+  it('getEnrichmentQuota 带 owner 过滤并解析', async () => {
+    const fetchImpl = vi.fn(async () =>
+      okResponse([{ documentId: 'q1', quotaDate: '2025-01-01', enrichmentCount: 4, callTimestamps: [1, 'x'] }])
+    );
+    const r = await clientWith(fetchImpl).getEnrichmentQuota('own', '2025-01-01');
+    expect(r).toEqual({ documentId: 'q1', quotaDate: '2025-01-01', enrichmentCount: 4, callTimestamps: [1] });
+    expect(decodeURIComponent((fetchImpl.mock.calls[0] as any)[0])).toContain(
+      'filters[owner][documentId][$eq]=own'
+    );
   });
 });

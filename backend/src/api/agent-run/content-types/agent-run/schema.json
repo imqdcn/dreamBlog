@@ -79,6 +79,12 @@
       "type": "boolean",
       "default": false,
       "description": "用量是否为估算值"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "description": "所属用户"
     }
   }
 }

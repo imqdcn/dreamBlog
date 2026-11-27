@@ -1,0 +1,36 @@
+{
+  "kind": "collectionType",
+  "collectionName": "enrichment_quotas",
+  "info": {
+    "singularName": "enrichment-quota",
+    "pluralName": "enrichment-quotas",
+    "displayName": "Enrichment Quota",
+    "description": "每用户每日加工额度与调用频率窗口"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "required": true
+    },
+    "quotaDate": {
+      "type": "date",
+      "required": true,
+      "description": "按 Studio_Service 配置时区计算的自然日"
+    },
+    "enrichmentCount": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "callTimestamps": {
+      "type": "json",
+      "description": "最近 60 分钟内成功调用的时间戳数组，用于滑动窗口限流"
+    }
+  }
+}

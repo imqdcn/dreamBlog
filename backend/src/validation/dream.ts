@@ -1,4 +1,12 @@
+import { errors } from '@strapi/utils';
 import { validateTags } from './tags';
+import { ENTRY_STATUSES, EntryType, emotionSetFor, isEntryType } from './emotion-sets';
+
+function fail(field: string, message: string): never {
+  throw new errors.ValidationError(`Invalid field "${field}": ${message}`, {
+    errors: [{ path: [field], message }],
+  });
+}
 
 export type WriteAction = 'create' | 'update';
 
@@ -11,6 +19,21 @@ export type WriteAction = 'create' | 'update';
 export function validateDreamWrite<T extends Record<string, any>>(data: T, action: WriteAction): T {
   if (data === null || typeof data !== 'object') return data;
   const d = data as Record<string, any>;
+
+  if (d.entryType !== undefined && !isEntryType(d.entryType)) {
+    fail('entryType', 'must be one of dream, mood, diary');
+  }
+  if (d.status !== undefined && !(ENTRY_STATUSES as readonly string[]).includes(d.status)) {
+    fail('status', 'must be one of pending, confirmed');
+  }
+  // 未提供 entryType 时（create 默认 dream；update 无法得知原类型）按 dream 兜底比对 emotion。
+  const entryType: EntryType = d.entryType ?? 'dream';
+  if (d.entryType !== undefined && d.entryType !== 'dream' && d.clarity != null) {
+    fail('clarity', 'clarity only applies to entryType dream');
+  }
+  if (d.emotion !== undefined && d.emotion !== null && !emotionSetFor(entryType).includes(d.emotion)) {
+    fail('emotion', `invalid emotion for entryType ${entryType}`);
+  }
 
   if (d.tags !== undefined) {
     d.tags = validateTags(d.tags);

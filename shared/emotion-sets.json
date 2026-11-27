@@ -1,0 +1,10 @@
+{
+  "dream": ["joyful", "peaceful", "neutral", "anxious", "fearful", "sad", "bizarre", "angry", "tired", "excited"],
+  "mood": ["joyful", "peaceful", "neutral", "anxious", "fearful", "sad", "angry", "tired", "excited"],
+  "diary": ["joyful", "peaceful", "neutral", "anxious", "fearful", "sad", "angry", "tired", "excited"],
+  "meta": {
+    "angry": { "label": "愤怒", "color": "#D9534F", "emoji": "😠" },
+    "tired": { "label": "疲惫", "color": "#8E9AAF", "emoji": "😴" },
+    "excited": { "label": "兴奋", "color": "#F5A623", "emoji": "🤩" }
+  }
+}

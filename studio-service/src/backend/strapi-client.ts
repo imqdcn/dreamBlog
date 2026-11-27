@@ -14,6 +14,9 @@ export interface DreamWrite {
   source?: string;
   isFavorite?: boolean;
   tags?: string[];
+  entryType?: 'dream' | 'mood' | 'diary';
+  status?: 'pending' | 'confirmed';
+  enrichmentError?: string | null;
 }
 
 export interface StoryWrite {
@@ -42,6 +45,24 @@ export interface AgentRunWrite {
   usageEstimated?: boolean;
 }
 
+/** Backend 设备绑定视图（只含掩码、状态、失败类别） */
+export interface DeviceBindingView {
+  bound: boolean;
+  bindingId?: string;
+  endpointMask?: string;
+  connectionState?: string;
+  failureCategory?: string | null;
+  disabled?: boolean;
+}
+
+export interface EnrichmentQuotaWrite {
+  quotaDate: string;
+  enrichmentCount: number;
+  callTimestamps: number[];
+}
+
+export type EnrichmentQuotaRecord = StrapiEntity<Partial<EnrichmentQuotaWrite>>;
+
 /** Strapi 返回的实体：至少含 id / documentId，其余字段原样透传 */
 export type StrapiEntity<T = Record<string, unknown>> = T & { id: number; documentId?: string };
 
@@ -55,6 +76,8 @@ export interface Pagination {
 export interface StrapiClientOptions {
   baseUrl: string;
   token: string;
+  /** Backend device-binding 路由使用的 X-Studio-Service-Token（secrets.serviceToken） */
+  serviceToken?: string;
   /** 5xx / 网络错误的重试次数，默认 2 */
   maxRetries?: number;
   /** 重试基准延迟（毫秒），默认 500（500、1000） */
@@ -81,6 +104,18 @@ export class StrapiError extends Error {
 /** 5xx 与网络/超时错误，可重试 */
 class RetryableError extends StrapiError {}
 
+const OWNER_FILTER = 'filters[owner][documentId][$eq]';
+
+/** owner 必填：空值直接报错，避免发出无过滤的请求 */
+function requireOwnerId(id: unknown): asserts id is string {
+  if (typeof id !== 'string' || id.trim() === '') throw new StrapiError('缺少 ownerDocumentId');
+}
+
+function documentIdOf(v: unknown): string | null {
+  const d = (v as { documentId?: unknown } | null | undefined)?.documentId;
+  return typeof d === 'string' && d !== '' ? d : null;
+}
+
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** 列表查询只取摘要字段，不含 trace / finalAnswer */
@@ -104,6 +139,7 @@ const RUN_LIST_FIELDS = [
 export class StrapiClient {
   private readonly baseUrl: string;
   private readonly token: string;
+  private readonly serviceToken: string;
   private readonly maxRetries: number;
   private readonly retryBaseDelayMs: number;
   private readonly timeoutMs: number;
@@ -113,6 +149,7 @@ export class StrapiClient {
   constructor(opts: StrapiClientOptions) {
     this.baseUrl = opts.baseUrl.replace(/\/+$/, '');
     this.token = opts.token;
+    this.serviceToken = opts.serviceToken ?? '';
     this.maxRetries = opts.maxRetries ?? 2;
     this.retryBaseDelayMs = opts.retryBaseDelayMs ?? 500;
     this.timeoutMs = opts.timeoutMs ?? 10_000;
@@ -120,39 +157,49 @@ export class StrapiClient {
     this.sleep = opts.sleepImpl ?? defaultSleep;
   }
 
-  /** 创建梦境（POST，会产生新记录，不重试） */
-  async createDream(record: DreamWrite & { rawContent: string }): Promise<StrapiEntity> {
-    const json = await this.request('POST', '/api/dreams', { data: record }, false);
+  /** 创建条目（POST，会产生新记录，不重试）；写入 owner。 */
+  async createDream(
+    ownerDocumentId: string,
+    record: DreamWrite & { rawContent: string }
+  ): Promise<StrapiEntity> {
+    requireOwnerId(ownerDocumentId);
+    const json = await this.request(
+      'POST',
+      '/api/dreams',
+      { data: { ...record, owner: ownerDocumentId } },
+      false
+    );
     return this.entity(json, 'POST /api/dreams');
   }
 
-  /** 更新梦境（PUT 幂等，可重试）。Strapi v5 以 documentId 为主键。 */
-  async updateDream(documentId: string, patch: DreamWrite): Promise<StrapiEntity> {
+  /** 更新条目（PUT 幂等，可重试）。先做 owner 过滤读取，不属于该 owner 时抛 404。 */
+  async updateDream(ownerDocumentId: string, documentId: string, patch: DreamWrite): Promise<StrapiEntity> {
+    await this.assertOwned('dreams', ownerDocumentId, documentId);
     const path = `/api/dreams/${encodeURIComponent(documentId)}`;
     const json = await this.request('PUT', path, { data: patch }, true);
     return this.entity(json, `PUT ${path}`);
   }
 
-  /** 读取单条梦境；不存在返回 null（用于存在性校验） */
-  async getDream(documentId: string): Promise<StrapiEntity | null> {
-    const path = `/api/dreams/${encodeURIComponent(documentId)}`;
-    try {
-      const json = await this.request('GET', path, undefined, true);
-      return this.entity(json, `GET ${path}`);
-    } catch (err) {
-      if (err instanceof StrapiError && err.status === 404) return null;
-      throw err;
-    }
+  /** 读取单条条目（owner 过滤）；不存在或不属于该 owner 返回 null */
+  async getDream(ownerDocumentId: string, documentId: string): Promise<StrapiEntity | null> {
+    return this.findOwned('dreams', ownerDocumentId, documentId);
   }
 
-  /** 创建故事（POST，不重试） */
-  async createStory(story: StoryWrite): Promise<StrapiEntity> {
-    const json = await this.request('POST', '/api/stories', { data: story }, false);
+  /** 创建故事（POST，不重试）；写入 owner。 */
+  async createStory(ownerDocumentId: string, story: StoryWrite): Promise<StrapiEntity> {
+    requireOwnerId(ownerDocumentId);
+    const json = await this.request(
+      'POST',
+      '/api/stories',
+      { data: { ...story, owner: ownerDocumentId } },
+      false
+    );
     return this.entity(json, 'POST /api/stories');
   }
 
-  /** 删除故事（只删 Story，DELETE 幂等，可重试）。故事不存在时返回 false。 */
-  async deleteStory(documentId: string): Promise<boolean> {
+  /** 删除故事（先验证归属）。故事不存在或不属于该 owner 时返回 false。 */
+  async deleteStory(ownerDocumentId: string, documentId: string): Promise<boolean> {
+    if (!(await this.findOwned('stories', ownerDocumentId, documentId))) return false;
     const path = `/api/stories/${encodeURIComponent(documentId)}`;
     try {
       await this.request('DELETE', path, undefined, true);
@@ -163,22 +210,31 @@ export class StrapiClient {
     }
   }
 
-  /** 持久化一次 Agent 运行（POST，不重试） */
-  async createAgentRun(record: AgentRunWrite): Promise<StrapiEntity> {
-    const json = await this.request('POST', '/api/agent-runs', { data: record }, false);
+  /** 持久化一次 Agent 运行（POST，不重试）；写入 owner。 */
+  async createAgentRun(ownerDocumentId: string, record: AgentRunWrite): Promise<StrapiEntity> {
+    requireOwnerId(ownerDocumentId);
+    const json = await this.request(
+      'POST',
+      '/api/agent-runs',
+      { data: { ...record, owner: ownerDocumentId } },
+      false
+    );
     return this.entity(json, 'POST /api/agent-runs');
   }
 
-  /** 分页列出运行摘要（按 createdAt 倒序，不含 trace） */
+  /** 分页列出该 owner 的运行摘要（按 createdAt 倒序，不含 trace） */
   async listAgentRuns(
+    ownerDocumentId: string,
     page = 1,
     pageSize = 50,
     opts: { full?: boolean } = {}
   ): Promise<{ data: Array<StrapiEntity>; pagination: Pagination }> {
+    requireOwnerId(ownerDocumentId);
     const qs = new URLSearchParams({
       sort: 'createdAt:desc',
       'pagination[page]': String(page),
       'pagination[pageSize]': String(pageSize),
+      [OWNER_FILTER]: ownerDocumentId,
     });
     if (!opts.full) RUN_LIST_FIELDS.forEach((f, i) => qs.set(`fields[${i}]`, f));
     const path = `/api/agent-runs?${qs.toString()}`;
@@ -198,10 +254,12 @@ export class StrapiClient {
     };
   }
 
-  /** 按 runId 取一条完整运行记录（含 trace）；不存在返回 null */
-  async getAgentRun(runId: string): Promise<StrapiEntity | null> {
+  /** 按 runId 取该 owner 的一条完整运行记录（含 trace）；不存在返回 null */
+  async getAgentRun(ownerDocumentId: string, runId: string): Promise<StrapiEntity | null> {
+    requireOwnerId(ownerDocumentId);
     const qs = new URLSearchParams({
       'filters[runId][$eq]': runId,
+      [OWNER_FILTER]: ownerDocumentId,
       'pagination[pageSize]': '1',
     });
     const path = `/api/agent-runs?${qs.toString()}`;
@@ -209,6 +267,147 @@ export class StrapiClient {
       data?: Array<StrapiEntity>;
     };
     return json.data?.[0] ?? null;
+  }
+
+  // ---------------------------------------------------------------- 用户解析
+
+  /** 数字 id → documentId（GET /api/users/:id，Strapi Token）；空体 / 204 / 404 → null，不抛错 */
+  async resolveUserDocumentId(id: number): Promise<string | null> {
+    if (!Number.isInteger(id) || id < 0) return null;
+    const path = `/api/users/${id}`;
+    try {
+      const json = await this.request('GET', path, undefined, true);
+      return documentIdOf(json);
+    } catch (err) {
+      if (err instanceof StrapiError && err.status === 404) return null;
+      throw err;
+    }
+  }
+
+  /** 按用户名查用户 documentId；查不到返回 null */
+  async resolveUserByUsername(username: string): Promise<string | null> {
+    const qs = new URLSearchParams({ 'filters[username][$eq]': username });
+    const json = await this.request('GET', `/api/users?${qs.toString()}`, undefined, true);
+    const list = Array.isArray(json) ? json : (json as { data?: unknown } | undefined)?.data;
+    return Array.isArray(list) ? documentIdOf(list[0]) : null;
+  }
+
+  /** 按用户名查用户的数字 id（用于签发 Backend 兼容 JWT）；查不到返回 null */
+  async resolveUserNumericIdByUsername(username: string): Promise<number | null> {
+    const qs = new URLSearchParams({ 'filters[username][$eq]': username });
+    const json = await this.request('GET', `/api/users?${qs.toString()}`, undefined, true);
+    const list = Array.isArray(json) ? json : (json as { data?: unknown } | undefined)?.data;
+    const id = Array.isArray(list) ? (list[0] as { id?: unknown } | undefined)?.id : undefined;
+    return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
+  }
+
+  // ---------------------------------------------------------------- 设备绑定（Backend 内部路由）
+
+  /** 查询绑定视图：未绑定为 {bound:false} */
+  async getDeviceBinding(ownerUserId: string): Promise<DeviceBindingView> {
+    return this.bindingCall('GET', ownerUserId, '', undefined, true);
+  }
+
+  /** 创建绑定（POST，不重试） */
+  async createDeviceBinding(ownerUserId: string, endpoint: string): Promise<DeviceBindingView> {
+    return this.bindingCall('POST', ownerUserId, '', { endpoint }, false);
+  }
+
+  /** 更换接入点（PUT，幂等） */
+  async replaceDeviceBinding(ownerUserId: string, endpoint: string): Promise<DeviceBindingView> {
+    return this.bindingCall('PUT', ownerUserId, '', { endpoint }, true);
+  }
+
+  /** 停用绑定（POST，幂等） */
+  async disableDeviceBinding(ownerUserId: string): Promise<DeviceBindingView> {
+    return this.bindingCall('POST', ownerUserId, '/disable', undefined, true);
+  }
+
+  /** 解除绑定（DELETE，幂等） */
+  async deleteDeviceBinding(ownerUserId: string): Promise<DeviceBindingView> {
+    return this.bindingCall('DELETE', ownerUserId, '', undefined, true);
+  }
+
+  private async bindingCall(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    ownerUserId: string,
+    suffix: string,
+    payload: unknown,
+    retry: boolean
+  ): Promise<DeviceBindingView> {
+    requireOwnerId(ownerUserId);
+    if (!this.serviceToken) throw new StrapiError('Studio 服务令牌未配置');
+    const path = `/api/device-bindings/owner/${encodeURIComponent(ownerUserId)}${suffix}`;
+    const json = await this.request(method, path, payload, retry, {
+      'X-Studio-Service-Token': this.serviceToken,
+    });
+    const data = (json as { data?: DeviceBindingView } | undefined)?.data;
+    if (!data || typeof data !== 'object') throw new StrapiError(`${method} ${path} 返回体缺少 data 字段`);
+    return data;
+  }
+
+  // ---------------------------------------------------------------- 加工额度（enrichment-quota）
+
+  /** 读取该 owner 在 quotaDate 当日的额度记录；没有返回 null */
+  async getEnrichmentQuota(ownerDocumentId: string, quotaDate: string): Promise<EnrichmentQuotaRecord | null> {
+    requireOwnerId(ownerDocumentId);
+    const qs = new URLSearchParams({
+      [OWNER_FILTER]: ownerDocumentId,
+      'filters[quotaDate][$eq]': quotaDate,
+      'pagination[pageSize]': '1',
+    });
+    const json = (await this.request('GET', `/api/enrichment-quotas?${qs.toString()}`, undefined, true)) as {
+      data?: EnrichmentQuotaRecord[];
+    };
+    return json.data?.[0] ?? null;
+  }
+
+  /** 写入额度：已有记录（传 documentId）则更新（owner 先验证），否则创建并写 owner */
+  async saveEnrichmentQuota(
+    ownerDocumentId: string,
+    data: EnrichmentQuotaWrite,
+    existingDocumentId?: string
+  ): Promise<StrapiEntity> {
+    requireOwnerId(ownerDocumentId);
+    if (existingDocumentId) {
+      await this.assertOwned('enrichment-quotas', ownerDocumentId, existingDocumentId);
+      const path = `/api/enrichment-quotas/${encodeURIComponent(existingDocumentId)}`;
+      const json = await this.request('PUT', path, { data }, true);
+      return this.entity(json, `PUT ${path}`);
+    }
+    const json = await this.request(
+      'POST',
+      '/api/enrichment-quotas',
+      { data: { ...data, owner: ownerDocumentId } },
+      false
+    );
+    return this.entity(json, 'POST /api/enrichment-quotas');
+  }
+
+  // ---------------------------------------------------------------- 内部
+
+  /** 以 documentId + owner 过滤读取单条；不存在返回 null */
+  private async findOwned(
+    collection: string,
+    ownerDocumentId: string,
+    documentId: string
+  ): Promise<StrapiEntity | null> {
+    requireOwnerId(ownerDocumentId);
+    const qs = new URLSearchParams({
+      'filters[documentId][$eq]': documentId,
+      [OWNER_FILTER]: ownerDocumentId,
+      'pagination[pageSize]': '1',
+    });
+    const json = (await this.request('GET', `/api/${collection}?${qs.toString()}`, undefined, true)) as {
+      data?: Array<StrapiEntity>;
+    };
+    return json.data?.[0] ?? null;
+  }
+
+  private async assertOwned(collection: string, ownerDocumentId: string, documentId: string): Promise<void> {
+    if (!(await this.findOwned(collection, ownerDocumentId, documentId))) {
+      throw new StrapiError(`${collection} ${documentId} 不存在`, 404);
+    }
   }
 
   private entity(json: unknown, what: string): StrapiEntity {
@@ -227,10 +426,11 @@ export class StrapiClient {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     payload: unknown,
-    retry: boolean
+    retry: boolean,
+    extraHeaders: Record<string, string> = {}
   ): Promise<unknown> {
     const url = `${this.baseUrl}${path}`;
-    const headers: Record<string, string> = { Authorization: `Bearer ${this.token}` };
+    const headers: Record<string, string> = { Authorization: `Bearer ${this.token}`, ...extraHeaders };
     let body: string | undefined;
     if (payload !== undefined) {
       headers['Content-Type'] = 'application/json';
