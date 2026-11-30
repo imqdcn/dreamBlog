@@ -1,18 +1,20 @@
-# Dream Blog · 梦境记录（小智语音 → Web）
+# Dream Blog · 语音记录与日记（小智语音 → Web）
 
-通过 ESP32-S3 上的小智 AI 进行语音对话，用场景词触发「记录梦境」，经 LLM 加工（标题 / 摘要 / 关键词 / 情绪）后存入后端，并在 Web 端以日记流 + 统计可视化的形式呈现。
+通过 ESP32-S3 上的小智 AI 进行语音对话，用场景词或自然语言触发「记录」：**梦境、情绪变化、日常日志**都可以记录。内容经 LLM 按类型加工（标题 / 摘要 / 关键词 / 情绪）后存入后端，并在 Web 端以多类型日记流、日历与统计可视化的形式呈现。
+
+系统支持多用户：每个用户只能访问自己的记录，可在注册时或设置页绑定小智接入点；没有设备的用户也能通过网页手动输入或语音输入补记。
 
 ## 架构
 
 ```
-你口述梦境
+你口述梦境 / 心情 / 日记（或直接说「记录一下」）
   → ESP32-S3 小智固件
   → 官方 xiaozhi.me 服务器 + LLM
   → WS 接入点转发（function_call）
-  → mcp-server（TS, record_dream 工具）
-  → LLM API 做加工（标题/摘要/关键词/情绪）
-  → Strapi CMS（REST + API Token）
-  → Nuxt 前端（日记流 + 统计）
+  → mcp-server（record_entry / record_dream / confirm_entry / discard_entry）
+  → LLM API 按类型加工（标题/摘要/关键词/情绪）
+  → Strapi CMS（REST + API Token，按 owner 隔离）
+  → Nuxt 前端（多类型日记流 + 日历 + 统计 + 小屋）
   → 部署到 GitHub Pages / Vercel
 ```
 
@@ -20,14 +22,14 @@
 
 | 子项目 | 目录 | 说明 | 部署目标 |
 | --- | --- | --- | --- |
-| Strapi CMS | [`backend/`](./backend) | 梦境数据模型、REST API、API Token 鉴权 | 自托管云服务器 |
-| MCP Server | [`mcp-server/`](./mcp-server) | WS 客户端连官方接入点，`record_dream` 工具 + LLM 加工 | 自托管云服务器 |
-| Studio Service | [`studio-service/`](./studio-service) | 梦境小屋：Owner 登录、梦境写入、故事生成、Dream_Agent（独占服务端密钥） | 自托管云服务器 |
-| Nuxt 前端 | [`frontend/`](./frontend) | 日记流 + 统计可视化 + 梦境小屋页面 | GitHub Pages / Vercel |
+| Strapi CMS | [`backend/`](./backend) | 记录、用户、邀请码、设备绑定与额度模型；REST API 与所有者过滤 | 自托管云服务器 |
+| MCP Server | [`mcp-server/`](./mcp-server) | WS 多连接、多入口工具（梦境/心情/日记）+ LLM 加工 | 自托管云服务器 |
+| Studio Service | [`studio-service/`](./studio-service) | 小屋：用户 JWT 登录、记录写入、故事生成、Dream_Agent（独占服务端密钥） | 自托管云服务器 |
+| Nuxt 前端 | [`frontend/`](./frontend) | 登录/注册、多类型日记流、日历/统计/宇宙、设备与额度设置 | GitHub Pages / Vercel |
 
 ### 组件边界与密钥
 
-Studio Service 是唯一持有 Write_Token、LLM 密钥、Owner 口令与会话密钥的新增组件（变量均以 `STUDIO_` 开头，见根 `.env.example` 的 Studio 块）。Frontend 只配置公开的 `NUXT_PUBLIC_STUDIO_URL`，Backend 不含任何 Studio 密钥；CI 通过 `scripts/check-secret-boundary.mjs` 保证这一点。详情见 [`studio-service/README.md`](./studio-service/README.md)。
+Studio Service 是唯一持有 Write_Token、LLM 密钥、服务间令牌与 JWT 校验密钥的组件（变量均以 `STUDIO_` 开头，见根 `.env.example` 的 Studio 块）。Frontend 只配置公开地址，登录后携带 JWT 读取自己的数据，不持有任何服务端密钥；CI 通过 `scripts/check-secret-boundary.mjs` 保证这一点。详情见 [`studio-service/README.md`](./studio-service/README.md)。
 
 ### Studio Token 创建（`setup-access`）
 
@@ -304,7 +306,7 @@ Strapi 的 CORS 由 `backend/config/middlewares.ts` 控制，它从环境变量 
 
 ### 2. 连上了，但对小智说话不触发 record_dream
 
-现象：MCP Server 日志有 `MCP 接入点连接成功` / `已注册工具：echo, record_dream`，但说「记录梦境」没反应。
+现象：MCP Server 日志有 `MCP 接入点连接成功` / `已注册工具：echo, record_dream, record_entry, confirm_entry, discard_entry`，但说「记录梦境」或记录心情/日记时没反应。
 
 排查：
 - 在 xiaozhi.me 控制台点「刷新 MCP 接入状态」，确认工具列表里出现了 `record_dream`。

@@ -7,13 +7,17 @@
 | 工具 | 说明 |
 | --- | --- |
 | `echo` | 测试工具，回显文本，用于验证接入点连通性 |
-| `record_dream` | 记录梦境：LLM 加工（标题/摘要/关键词/情绪）后写入 Strapi |
+| `record_dream` | 记录梦境（兼容旧说法）：LLM 加工后写入 Strapi |
+| `record_entry` | 记录梦境、心情或日记；类型不确定时先记为待确认 |
+| `confirm_entry` | 确认最近的待确认记录，可同时纠正类型 |
+| `discard_entry` | 丢弃最近的待确认记录 |
 
 ## 工作原理
 
 - 接入点协议：WS 连接直接承载 MCP 的 JSON-RPC 2.0 消息，每个文本帧即一条消息；接入点在「小智端」与本工具端之间转发。
 - 本服务作为 WS 客户端拨出连接，**无需公网入站端口**，断线自动指数退避重连。
-- `record_dream` 调用流程：LLM 加工 → 组装记录 → 写入 Strapi；LLM 加工失败时降级为仅保存原文（`aiProcessed=false`）。
+- `record_dream` / `record_entry` 调用流程：确定类型与 owner → 去重/限额检查 → LLM 加工 → 组装记录 → 写入 Strapi；LLM 加工失败时降级为仅保存原文（`aiProcessed=false`）。
+- 非梦境类型在用户未明确要求记录时先保存为待确认，之后由 `confirm_entry` / `discard_entry` 处理。
 
 ## 本地启动
 

@@ -2,7 +2,7 @@
   "name": "dream-blog-frontend",
   "private": true,
   "version": "0.1.0",
-  "description": "Nuxt 前端：梦境日记流 + 统计可视化",
+  "description": "Nuxt 前端：梦境/心情/日记的多类型日记流与统计可视化",
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
