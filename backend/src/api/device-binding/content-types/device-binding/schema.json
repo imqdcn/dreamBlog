@@ -1,0 +1,52 @@
+{
+  "kind": "collectionType",
+  "collectionName": "device_bindings",
+  "info": {
+    "singularName": "device-binding",
+    "pluralName": "device-bindings",
+    "displayName": "Device Binding",
+    "description": "用户与小智 MCP 接入点的可选绑定（接入点以密文存储）"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "owner": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user",
+      "required": true
+    },
+    "endpointCiphertext": {
+      "type": "text",
+      "required": true,
+      "private": true,
+      "description": "MCP_Endpoint 的 AES-256-GCM 密文（含令牌）；private，不出现在默认响应"
+    },
+    "endpointMask": {
+      "type": "string",
+      "required": true,
+      "description": "末尾 4 个字符，仅用于展示"
+    },
+    "endpointFingerprint": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "private": true,
+      "description": "完整地址的 HMAC-SHA256，用于唯一性校验"
+    },
+    "connectionState": {
+      "type": "enumeration",
+      "enum": ["connecting", "connected", "failed", "disabled"],
+      "default": "connecting"
+    },
+    "failureCategory": {
+      "type": "enumeration",
+      "enum": ["auth_rejected", "unreachable", "timeout", "unknown"]
+    },
+    "disabledAt": {
+      "type": "datetime"
+    }
+  }
+}

@@ -38,9 +38,12 @@
         "anxious",
         "fearful",
         "sad",
-        "bizarre"
+        "bizarre",
+        "angry",
+        "tired",
+        "excited"
       ],
-      "description": "主导情绪：愉悦/平静/中性/焦虑/恐惧/悲伤/离奇"
+      "description": "主导情绪：愉悦/平静/中性/焦虑/恐惧/悲伤/离奇/愤怒/疲惫/兴奋"
     },
     "emotionScore": {
       "type": "decimal",
@@ -67,6 +70,46 @@
       "type": "string",
       "default": "xiaozhi",
       "description": "记录来源，默认来自小智语音"
+    },
+    "isFavorite": {
+      "type": "boolean",
+      "default": false,
+      "description": "是否珍藏"
+    },
+    "tags": {
+      "type": "json",
+      "description": "用户自定义标签数组（最多 10 个，每个 1-20 字符）"
+    },
+    "entryType": {
+      "type": "enumeration",
+      "enum": [
+        "dream",
+        "mood",
+        "diary"
+      ],
+      "default": "dream",
+      "required": true,
+      "description": "条目类型"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": [
+        "pending",
+        "confirmed"
+      ],
+      "default": "confirmed",
+      "required": true,
+      "description": "确认状态"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "description": "所属用户"
+    },
+    "enrichmentError": {
+      "type": "string",
+      "description": "加工失败原因"
     }
   }
 }

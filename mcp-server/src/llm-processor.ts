@@ -1,4 +1,11 @@
 import { logger } from './logger.js';
+import {
+  buildUserMessage,
+  clampEmotionScore,
+  normalizeEmotion,
+  ruleFor,
+  type EntryType,
+} from './enrichment-rules.js';
 
 /** LLM 加工结果：梦境的结构化字段 */
 export interface DreamEnrichment {
@@ -18,7 +25,10 @@ export type DreamEmotion =
   | 'anxious'
   | 'fearful'
   | 'sad'
-  | 'bizarre';
+  | 'bizarre'
+  | 'angry'
+  | 'tired'
+  | 'excited';
 
 const VALID_EMOTIONS: DreamEmotion[] = [
   'joyful',
@@ -28,6 +38,9 @@ const VALID_EMOTIONS: DreamEmotion[] = [
   'fearful',
   'sad',
   'bizarre',
+  'angry',
+  'tired',
+  'excited',
 ];
 
 export interface LlmProcessorOptions {
@@ -52,14 +65,6 @@ class TransientLlmError extends Error {}
 /** 内部：标记「不可重试」的错误（4xx / 非法 JSON / 缺字段）——重试无意义 */
 class PermanentLlmError extends Error {}
 
-const SYSTEM_PROMPT = `你是一个梦境分析助手。用户会口述一段梦境，你需要提炼结构化信息。
-请只返回一个 JSON 对象，不要包含任何额外文字或 markdown 代码块，字段如下：
-- title: 字符串，为这段梦境起一个简短、有意象感的标题（不超过 20 字）
-- summary: 字符串，用第三人称概括梦境内容（不超过 80 字）
-- keywords: 字符串数组，3~6 个关键词（意象、人物、场景等）
-- emotion: 字符串，必须是以下之一：joyful（愉悦）, peaceful（平静）, neutral（中性）, anxious（焦虑）, fearful（恐惧）, sad（悲伤）, bizarre（离奇）
-- emotionScore: 数字，-1 到 1 之间，-1 最消极，1 最积极
-- clarity: 整数，1 到 5，表示梦境叙述的清晰程度（1 模糊，5 清晰）`;
 
 /**
  * 梦境 LLM 加工器。调用 OpenAI 兼容的 Chat Completions 接口，
@@ -93,7 +98,7 @@ export class LlmProcessor {
    * 对梦境文本做加工。
    * @returns 成功返回 DreamEnrichment；失败或未启用返回 null（调用方降级保存原文）。
    */
-  async enrich(rawContent: string): Promise<DreamEnrichment | null> {
+  async enrich(rawContent: string, entryType: EntryType = 'dream'): Promise<DreamEnrichment | null> {
     if (!this.opts.enabled) {
       logger.info('LLM 加工未启用，跳过加工，仅保存原文');
       return null;
@@ -101,7 +106,7 @@ export class LlmProcessor {
 
     for (let attempt = 0; attempt <= this.opts.maxRetries; attempt += 1) {
       try {
-        return await this.attemptOnce(rawContent);
+        return await this.attemptOnce(rawContent, entryType);
       } catch (err) {
         // 永久性错误（4xx / 非法 JSON / 缺字段）：重试无意义，直接降级
         if (err instanceof PermanentLlmError) {
@@ -126,7 +131,7 @@ export class LlmProcessor {
   }
 
   /** 单次请求：成功返回加工结果；失败抛出 Transient/Permanent 错误供外层决定是否重试。 */
-  private async attemptOnce(rawContent: string): Promise<DreamEnrichment> {
+  private async attemptOnce(rawContent: string, entryType: EntryType): Promise<DreamEnrichment> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs);
     let res: Response;
@@ -140,8 +145,8 @@ export class LlmProcessor {
         body: JSON.stringify({
           model: this.opts.model,
           messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
-            { role: 'user', content: rawContent },
+            { role: 'system', content: ruleFor(entryType).systemPrompt },
+            { role: 'user', content: buildUserMessage(rawContent) },
           ],
           temperature: 0.5,
           response_format: { type: 'json_object' },
@@ -173,7 +178,7 @@ export class LlmProcessor {
       throw new PermanentLlmError('LLM 响应缺少 content');
     }
 
-    const parsed = this.parseAndValidate(content);
+    const parsed = this.parseAndValidate(content, entryType);
     if (!parsed) {
       throw new PermanentLlmError('LLM 返回内容无法解析为有效结果');
     }
@@ -181,7 +186,7 @@ export class LlmProcessor {
   }
 
   /** 解析并校验 LLM 返回的 JSON，非法时返回 null */
-  parseAndValidate(content: string): DreamEnrichment | null {
+  parseAndValidate(content: string, entryType: EntryType = 'dream'): DreamEnrichment | null {
     let obj: Record<string, unknown>;
     try {
       // 容错：剥离可能的 markdown 代码块围栏
@@ -200,13 +205,10 @@ export class LlmProcessor {
     const keywords = Array.isArray(obj.keywords)
       ? obj.keywords.filter((k): k is string => typeof k === 'string').map((k) => k.trim())
       : [];
-    const emotion = VALID_EMOTIONS.includes(obj.emotion as DreamEmotion)
-      ? (obj.emotion as DreamEmotion)
-      : 'neutral';
-    let emotionScore = typeof obj.emotionScore === 'number' ? obj.emotionScore : 0;
-    emotionScore = Math.max(-1, Math.min(1, emotionScore));
+    const emotion = normalizeEmotion(entryType, obj.emotion) as DreamEmotion;
+    const emotionScore = clampEmotionScore(obj.emotionScore);
     let clarity: number | undefined;
-    if (typeof obj.clarity === 'number') {
+    if (ruleFor(entryType).outputsClarity && typeof obj.clarity === 'number') {
       clarity = Math.max(1, Math.min(5, Math.round(obj.clarity)));
     }
 

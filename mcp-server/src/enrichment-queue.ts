@@ -1,20 +1,29 @@
 import { logger } from './logger.js';
-import type { StrapiClient } from './strapi-client.js';
+import type { StrapiClient, DreamEnrichmentPatch } from './strapi-client.js';
 import type { LlmProcessor } from './llm-processor.js';
+import type { EntryType } from './enrichment-rules.js';
+import type { QuotaTracker } from './quota-tracker.js';
 
-/** 一条待加工任务：已落库的梦境，待 LLM 加工后回写 */
-interface EnrichmentJob {
+/** 加工额度用尽时写入条目的 enrichmentError 值 */
+export const QUOTA_EXCEEDED = 'quota_exceeded';
+
+/** 一条待加工任务：已落库且已确认的条目，待 LLM 加工后回写。队列跨用户共享，owner 随任务携带。 */
+export interface EnrichmentJob {
   documentId: string;
   rawContent: string;
+  entryType: EntryType;
+  /** 条目所属 User 的 documentId */
+  ownerUserId: string;
 }
 
 /**
- * 后台梦境加工队列。
+ * 后台加工队列（跨用户共享，单 worker 串行消费，避免并发压垮 LLM 代理）。
  *
- * record_dream 先把原文落库并立即回话，再把加工任务排入本队列。
- * 队列以单 worker 串行消费（避免并发压垮 LLM 代理），对每条任务：
- *   LLM 加工（内部已带重试）→ 成功则回写 Strapi 并置 aiProcessed=true。
+ * 对每条任务：先按任务的 owner 检查 QuotaTracker 额度；
+ *   额度用尽 → 不调用 LLM，保持 aiProcessed=false，写入 enrichmentError=quota_exceeded；
+ *   否则 LLM 加工（内部已带重试）→ 成功则计一次加工并按类型回写、置 aiProcessed=true。
  * 加工失败不影响已保存的原文，记录保持 aiProcessed=false。
+ * 日志只含 User id、类型与 documentId，不输出 rawContent。
  */
 export class EnrichmentQueue {
   private readonly jobs: EnrichmentJob[] = [];
@@ -24,24 +33,31 @@ export class EnrichmentQueue {
 
   constructor(
     private readonly strapi: StrapiClient,
-    private readonly llm: LlmProcessor
+    private readonly llm: LlmProcessor,
+    private readonly quota: QuotaTracker
   ) {}
 
   /**
-   * 开机补偿扫描：把 Strapi 中所有 aiProcessed=false 的梦境重新入队。
-   * 用于进程崩溃/重启后，补做之前未完成的加工，避免任务丢失。
+   * 开机补偿扫描：由 Backend 一次性返回所有 owner 下 status=confirmed 且 aiProcessed=false 的条目
+   * （每条自带 owner），逐条重新入队；pending 条目不会被选中（需求 11.9）。
+   * 额度在加工时按各条目的 owner 分别检查并计数。
    * 查询失败不抛出（不阻断启动），仅记录日志。
    */
   async recover(): Promise<number> {
     try {
-      const pending = await this.strapi.listUnprocessed();
+      const pending = await this.strapi.listUnprocessedConfirmed();
       if (pending.length === 0) {
-        logger.info('补偿扫描：没有待加工的梦境');
+        logger.info('补偿扫描：没有待加工的条目');
         return 0;
       }
-      logger.info(`补偿扫描：发现 ${pending.length} 条待加工梦境，重新入队`);
-      for (const job of pending) {
-        this.enqueue(job);
+      logger.info(`补偿扫描：发现 ${pending.length} 条待加工条目，重新入队`);
+      for (const e of pending) {
+        this.enqueue({
+          documentId: e.documentId,
+          rawContent: e.rawContent,
+          entryType: e.entryType ?? 'dream',
+          ownerUserId: e.ownerUserId,
+        });
       }
       return pending.length;
     } catch (err) {
@@ -53,7 +69,7 @@ export class EnrichmentQueue {
   /** 入队一条加工任务，立即返回（不阻塞调用方） */
   enqueue(job: EnrichmentJob): void {
     this.jobs.push(job);
-    logger.info(`加工任务入队：documentId=${job.documentId}，当前队列长度=${this.jobs.length}`);
+    logger.info(`加工任务入队：user=${job.ownerUserId} type=${job.entryType} documentId=${job.documentId}，当前队列长度=${this.jobs.length}`);
     if (!this.running) {
       void this.run();
     }
@@ -89,26 +105,41 @@ export class EnrichmentQueue {
   }
 
   private async process(job: EnrichmentJob): Promise<void> {
+    const tag = `user=${job.ownerUserId} type=${job.entryType} documentId=${job.documentId}`;
     try {
-      const enrichment = await this.llm.enrich(job.rawContent);
-      if (!enrichment) {
-        // enrich 内部已重试并降级；保持原文记录不变
-        logger.warn(`加工未产出结果，保留原文：documentId=${job.documentId}`);
+      if (!(await this.quota.canEnrich(job.ownerUserId))) {
+        await this.strapi.updateDream(job.ownerUserId, job.documentId, {
+          aiProcessed: false,
+          enrichmentError: QUOTA_EXCEEDED,
+        });
+        logger.warn(`加工额度已用尽，跳过 LLM：${tag}`);
         return;
       }
-      await this.strapi.updateDream(job.documentId, {
+      const enrichment = await this.llm.enrich(job.rawContent, job.entryType);
+      if (!enrichment) {
+        // enrich 内部已重试并降级；保持原文记录不变
+        logger.warn(`加工未产出结果，保留原文：${tag}`);
+        return;
+      }
+      await this.quota.recordEnrichment(job.ownerUserId);
+      const patch: DreamEnrichmentPatch = {
         title: enrichment.title,
         summary: enrichment.summary,
         keywords: enrichment.keywords,
         emotion: enrichment.emotion,
         emotionScore: enrichment.emotionScore,
-        ...(enrichment.clarity !== undefined ? { clarity: enrichment.clarity } : {}),
         aiProcessed: true,
-      });
-      logger.info(`加工完成并回写：documentId=${job.documentId} 标题「${enrichment.title}」`);
+        enrichmentError: null,
+      };
+      // clarity 仅 dream 回写，mood/diary 不写
+      if (job.entryType === 'dream' && enrichment.clarity !== undefined) {
+        patch.clarity = enrichment.clarity;
+      }
+      await this.strapi.updateDream(job.ownerUserId, job.documentId, patch);
+      logger.info(`加工完成并回写：${tag}`);
     } catch (err) {
       // 回写失败也不应中断队列；原文已安全保存
-      logger.error(`加工回写失败：documentId=${job.documentId}：${(err as Error).message}`);
+      logger.error(`加工回写失败：${tag}：${(err as Error).message}`);
     }
   }
 }

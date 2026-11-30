@@ -1,0 +1,1198 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 建立情绪集合共享数据与一致性检查脚本": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896613
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616911865
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616993039
+      }
+    ],
+    "1.2 实现 Endpoint_Format_Rule 校验与末尾 4 位掩码": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896668
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616911947
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616993318
+      }
+    ],
+    "1.5 实现接入点加密与指纹": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896732
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616912412
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616993832
+      }
+    ],
+    "1.6 实现所有者策略纯函数": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896773
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616912764
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616994630
+      }
+    ],
+    "1.8 扩展 Dream 写入校验": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896844
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616913457
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616995345
+      }
+    ],
+    "1.10 移植 LoginGuard 到 Backend": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896887
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617001465
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617082561
+      }
+    ],
+    "1.12 实现 MCP_Server 的纯逻辑模块": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896929
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617001527
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617083567
+      }
+    ],
+    "1.17 实现每日加工额度纯函数": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616896979
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617001640
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617084080
+      }
+    ],
+    "1.19 实现按类型的 Enrichment_Rule 与输出规整": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897032
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621067536
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624832105
+      }
+    ],
+    "1.21 实现不含原文的工具调用日志构造": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897080
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617002388
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617084756
+      }
+    ],
+    "2.1 验证 V1：`strapi.db.transaction` 内的 `query().create()` 是否绑定事务": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897121
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617093697
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617285098
+      }
+    ],
+    "2.2 验证 V2：`config/plugins.ts` 能否把 users-permissions 的 JWT 有效期设为 12 小时": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897171
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617093763
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617285482
+      }
+    ],
+    "2.3 验证 V3：`strapi.server.use` 全局中间件能否在路由与鉴权前拦截 `/api/auth/local`": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897231
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617094234
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617286577
+      }
+    ],
+    "2.4 验证 V4：中间件与 users-permissions 鉴权策略的执行顺序": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897273
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617095377
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617287624
+      }
+    ],
+    "2.5 验证 V5：`strapi.documents.use` 中间件的 ctx 结构，以及能否取得 Koa 的 `ctx.state.user`": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897322
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617095748
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617288424
+      }
+    ],
+    "2.6 验证 V6：`config/cron-tasks.ts` 是否需要在 `config/server.ts` 打开 cron 才加载": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897365
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617294116
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621059247
+      }
+    ],
+    "2.7 验证 V7：users-permissions JWT payload 的实际字段": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897422
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617294243
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621059972
+      }
+    ],
+    "2.8 验证 V8：custom 类型 API Token 能否在现有 Token 上追加权限": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897474
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795617295281
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621060654
+      }
+    ],
+    "3.1 修改 dream、story、agent-run 的 schema": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897522
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621067610
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624832257
+      }
+    ],
+    "3.2 新增 invite-code、device-binding、enrichment-quota 内容类型": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897564
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621068133
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624833299
+      }
+    ],
+    "3.3 配置 JWT 有效期与启动校验": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897615
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621068811
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624833681
+      }
+    ],
+    "4.1 用 controller 覆盖实现 dream 与 story 的所有者过滤（主路径）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897673
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624839859
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655793624
+      }
+    ],
+    "4.2 约束 agent-run 与无主创建": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897721
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624839940
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655794637
+      }
+    ],
+    "4.3 注册 documents 中间件作为纵深防御": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897765
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655806290
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656024149
+      }
+    ],
+    "4.4 注册登录失败锁定中间件": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897815
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655807131
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656024228
+      }
+    ],
+    "4.5 实现口令变更后旧会话失效": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897882
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624841213
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655797315
+      }
+    ],
+    "4.6 建立 Backend 测试夹具": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897930
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624841996
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655797392
+      }
+    ],
+    "4.7 编写所有者过滤的自动化测试：JWT 路径（必做）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616897972
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656032596
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656326416
+      }
+    ],
+    "4.8 编写所有者过滤的自动化测试：API Token 路径与纵深防御（必做）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898019
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656033603
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656327534
+      }
+    ],
+    "5.1 实现邀请码注册": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898085
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655807956
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656024684
+      }
+    ],
+    "5.3 实现 Device_Binding 的内部路由": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898128
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655809024
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656025474
+      }
+    ],
+    "5.5 实现 Pending_Entry 的 24 小时清理": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898170
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655809915
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656026599
+      }
+    ],
+    "5.7 实现 Admin 脚本：生成邀请码与重置口令": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898227
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656034700
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656328567
+      }
+    ],
+    "5.8 实现迁移脚本与上线顺序守卫": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898280
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624842814
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795655797672
+      }
+    ],
+    "5.10 重写 setup-access.js 并分阶段切换权限": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898329
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656035555
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656329580
+      }
+    ],
+    "6. 检查点 - Backend": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898372
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656335721
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656436270
+      }
+    ],
+    "7.1 扩展配置": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898420
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656443276
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656612232
+      }
+    ],
+    "7.2 改造 StrapiClient 为必带 owner 的受控客户端": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898471
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656443370
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656613125
+      }
+    ],
+    "7.3 实现绑定轮询与状态上报": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898530
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656730013
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656853778
+      }
+    ],
+    "7.4 实现连接池": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898571
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656989654
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657122412
+      }
+    ],
+    "7.5 定义工具、触发词配置，并保持 record_dream 不变": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898614
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656627125
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656721958
+      }
+    ],
+    "7.6 实现 record_entry": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898656
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656859887
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656981782
+      }
+    ],
+    "7.7 实现 confirm_entry 与 discard_entry": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898694
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656990535
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657121607
+      }
+    ],
+    "7.8 实现 QuotaTracker": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898764
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656627719
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656722725
+      }
+    ],
+    "7.9 改造加工队列": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898806
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656730124
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656852859
+      }
+    ],
+    "7.10 组装入口并保持优雅退出": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898853
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657129672
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657335768
+      }
+    ],
+    "7.11 编写 record_dream 定义快照测试": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898894
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657132339
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657335843
+      }
+    ],
+    "7.12 编写 MCP_Server 所有者过滤测试（必做）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616898939
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657132398
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657336108
+      }
+    ],
+    "8. 检查点 - MCP_Server": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899003
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657342450
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657367702
+      }
+    ],
+    "9.1 扩展配置与启动校验": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899044
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657375378
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657544348
+      }
+    ],
+    "9.2 实现 JWT 校验与 requireUser 中间件": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899087
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657553124
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657804829
+      }
+    ],
+    "9.3 改造 StrapiClient 与数据源为必带 owner": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899131
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657553225
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657805561
+      }
+    ],
+    "9.4 改造登录接口与当前用户信息接口": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899173
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657816720
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795658012178
+      }
+    ],
+    "9.5 改造 Entry 路由": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899227
+      }
+    ],
+    "9.6 新增 Device_Binding 与额度路由": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899282
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657816810
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795658012572
+      }
+    ],
+    "9.7 改造加工队列": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899329
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657816895
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795658013990
+      }
+    ],
+    "9.8 把 Agent 限流与并发改为按 User": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899373
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657817882
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795658014700
+      }
+    ],
+    "9.9 改造 Story 路由与来源校验": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899423
+      }
+    ],
+    "9.10 给 Agent 工具增加 entryType 参数": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899474
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657818529
+      },
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795658015540
+      }
+    ],
+    "9.11 同类型相似度、梦境宇宙与聚合忽略 pending": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899544
+      }
+    ],
+    "9.12 更新 Agent 提示词、Trace 与 Eval 用例": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899590
+      }
+    ],
+    "9.13 组装路由与启动流程": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899639
+      }
+    ],
+    "9.14 编写跨用户隔离测试（必做）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899682
+      }
+    ],
+    "9.15 编写无设备用户完整路径测试（必做）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899729
+      }
+    ],
+    "10. 检查点 - Studio_Service": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899771
+      }
+    ],
+    "11.1 更新类型与情绪展示": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899813
+      }
+    ],
+    "11.2 实现用户会话与路由守卫": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899862
+      }
+    ],
+    "11.3 实现登录页与注册页": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899939
+      }
+    ],
+    "11.4 实现语音输入与「记录」入口": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616899984
+      }
+    ],
+    "11.5 实现类型过滤、卡片与详情页": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900029
+      }
+    ],
+    "11.6 实现待确认区": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900073
+      }
+    ],
+    "11.7 实现小屋设置的设备区": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900121
+      }
+    ],
+    "11.8 日历、统计、梦境宇宙按类型处理": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900165
+      }
+    ],
+    "11.9 更新导航与入口": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900214
+      }
+    ],
+    "12. 检查点 - Frontend": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900264
+      }
+    ],
+    "13.1 更新环境变量模板与 Compose": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900313
+      }
+    ],
+    "13.2 扩展 CI 与密钥边界检查": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900356
+      }
+    ],
+    "13.3 更新 README": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900404
+      }
+    ],
+    "13.4 编写上线顺序与回滚文档": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900453
+      }
+    ],
+    "14.1 同步 `dream-story-and-agent`": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900496
+      }
+    ],
+    "14.2 同步 `dream-blog-platform`": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900540
+      }
+    ],
+    "14.3 核对 `dream-hut-ui-redesign`": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900590
+      }
+    ],
+    "15. 最终检查点": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795616900646
+      }
+    ],
+    "2. 未验证项验证（V1 至 V8）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795621060741
+      }
+    ],
+    "1. 纯逻辑与基础设施（可独立验证）": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624832172
+      }
+    ],
+    "3. Backend 数据模型与基础配置": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795624833744
+      }
+    ],
+    "4. Backend 认证与所有者过滤": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656327582
+      }
+    ],
+    "5. Backend 注册、设备绑定、清理、迁移与权限切换": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795656329633
+      }
+    ],
+    "7. MCP_Server 多连接与多入口工具": [
+      {
+        "executionId": "0989338a-19e4-488f-b6d4-d8e001492ffb",
+        "chatSessionId": "sess_e84270b0-d6ca-46ae-b5d4-7f3ca6fecdc0",
+        "timestamp": 1795657336155
+      }
+    ]
+  }
+}

@@ -443,6 +443,149 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAgentRunAgentRun extends Struct.CollectionTypeSchema {
+  collectionName: 'agent_runs';
+  info: {
+    description: 'Agent \u5355\u6B21\u8FD0\u884C\u8BB0\u5F55\uFF1A\u95EE\u9898\u3001\u6700\u7EC8\u56DE\u7B54\u3001\u7EC8\u6B62\u539F\u56E0\u3001Trace \u4E0E\u7528\u91CF';
+    displayName: 'Agent Run';
+    pluralName: 'agent-runs';
+    singularName: 'agent-run';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    completionTokens: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    durationMs: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    estimatedCost: Schema.Attribute.Float &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    finalAnswer: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::agent-run.agent-run'
+    > &
+      Schema.Attribute.Private;
+    model: Schema.Attribute.String;
+    owner: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    promptTokens: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    publishedAt: Schema.Attribute.DateTime;
+    question: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 500;
+      }>;
+    redacted: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    runId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    stepCount: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    terminationReason: Schema.Attribute.Enumeration<
+      [
+        'answered',
+        'max_steps',
+        'repeated_call',
+        'token_budget',
+        'timeout',
+        'tool_failure',
+        'llm_failure',
+        'cancelled',
+      ]
+    >;
+    trace: Schema.Attribute.JSON;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    usageEstimated: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+  };
+}
+
+export interface ApiDeviceBindingDeviceBinding
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'device_bindings';
+  info: {
+    description: '\u7528\u6237\u4E0E\u5C0F\u667A MCP \u63A5\u5165\u70B9\u7684\u53EF\u9009\u7ED1\u5B9A\uFF08\u63A5\u5165\u70B9\u4EE5\u5BC6\u6587\u5B58\u50A8\uFF09';
+    displayName: 'Device Binding';
+    pluralName: 'device-bindings';
+    singularName: 'device-binding';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    connectionState: Schema.Attribute.Enumeration<
+      ['connecting', 'connected', 'failed', 'disabled']
+    > &
+      Schema.Attribute.DefaultTo<'connecting'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    disabledAt: Schema.Attribute.DateTime;
+    endpointCiphertext: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.Private;
+    endpointFingerprint: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Private &
+      Schema.Attribute.Unique;
+    endpointMask: Schema.Attribute.String & Schema.Attribute.Required;
+    failureCategory: Schema.Attribute.Enumeration<
+      ['auth_rejected', 'unreachable', 'timeout', 'unknown']
+    >;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::device-binding.device-binding'
+    > &
+      Schema.Attribute.Private;
+    owner: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiDreamDream extends Struct.CollectionTypeSchema {
   collectionName: 'dreams';
   info: {
@@ -469,7 +612,18 @@ export interface ApiDreamDream extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     dreamedAt: Schema.Attribute.DateTime;
     emotion: Schema.Attribute.Enumeration<
-      ['joyful', 'peaceful', 'neutral', 'anxious', 'fearful', 'sad', 'bizarre']
+      [
+        'joyful',
+        'peaceful',
+        'neutral',
+        'anxious',
+        'fearful',
+        'sad',
+        'bizarre',
+        'angry',
+        'tired',
+        'excited',
+      ]
     >;
     emotionScore: Schema.Attribute.Decimal &
       Schema.Attribute.SetMinMax<
@@ -479,15 +633,160 @@ export interface ApiDreamDream extends Struct.CollectionTypeSchema {
         },
         number
       >;
+    enrichmentError: Schema.Attribute.String;
+    entryType: Schema.Attribute.Enumeration<['dream', 'mood', 'diary']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'dream'>;
+    isFavorite: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     keywords: Schema.Attribute.JSON;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::dream.dream'> &
       Schema.Attribute.Private;
+    owner: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
     publishedAt: Schema.Attribute.DateTime;
     rawContent: Schema.Attribute.Text & Schema.Attribute.Required;
     source: Schema.Attribute.String & Schema.Attribute.DefaultTo<'xiaozhi'>;
+    status: Schema.Attribute.Enumeration<['pending', 'confirmed']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'confirmed'>;
     summary: Schema.Attribute.Text;
+    tags: Schema.Attribute.JSON;
     title: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiEnrichmentQuotaEnrichmentQuota
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'enrichment_quotas';
+  info: {
+    description: '\u6BCF\u7528\u6237\u6BCF\u65E5\u52A0\u5DE5\u989D\u5EA6\u4E0E\u8C03\u7528\u9891\u7387\u7A97\u53E3';
+    displayName: 'Enrichment Quota';
+    pluralName: 'enrichment-quotas';
+    singularName: 'enrichment-quota';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    callTimestamps: Schema.Attribute.JSON;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    enrichmentCount: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::enrichment-quota.enrichment-quota'
+    > &
+      Schema.Attribute.Private;
+    owner: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    quotaDate: Schema.Attribute.Date & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiInviteCodeInviteCode extends Struct.CollectionTypeSchema {
+  collectionName: 'invite_codes';
+  info: {
+    description: '\u4E00\u6B21\u6027\u9080\u8BF7\u7801\uFF0C\u7528\u4E8E\u53D7\u63A7\u6CE8\u518C';
+    displayName: 'Invite Code';
+    pluralName: 'invite-codes';
+    singularName: 'invite-code';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    code: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Private &
+      Schema.Attribute.Unique &
+      Schema.Attribute.SetMinMaxLength<{
+        minLength: 16;
+      }>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    expiresAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::invite-code.invite-code'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    usedAt: Schema.Attribute.DateTime;
+    usedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+  };
+}
+
+export interface ApiStoryStory extends Struct.CollectionTypeSchema {
+  collectionName: 'stories';
+  info: {
+    description: '\u7531\u68A6\u5883\u751F\u6210\u7684\u6545\u4E8B';
+    displayName: 'Story';
+    pluralName: 'stories';
+    singularName: 'story';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    content: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 20000;
+        minLength: 1;
+      }>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::story.story'> &
+      Schema.Attribute.Private;
+    owner: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    publishedAt: Schema.Attribute.DateTime;
+    sourceDreams: Schema.Attribute.Relation<'manyToMany', 'api::dream.dream'>;
+    sourceSnapshot: Schema.Attribute.JSON;
+    style: Schema.Attribute.Enumeration<
+      ['gentle_fairytale', 'mystery', 'sci_fi', 'poetic']
+    >;
+    tags: Schema.Attribute.JSON;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 100;
+        minLength: 1;
+      }>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -975,6 +1274,7 @@ export interface PluginUsersPermissionsUser
       Schema.Attribute.SetMinMaxLength<{
         minLength: 6;
       }>;
+    passwordChangedAt: Schema.Attribute.DateTime & Schema.Attribute.Private;
     provider: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     resetPasswordToken: Schema.Attribute.String & Schema.Attribute.Private;
@@ -1005,7 +1305,12 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::agent-run.agent-run': ApiAgentRunAgentRun;
+      'api::device-binding.device-binding': ApiDeviceBindingDeviceBinding;
       'api::dream.dream': ApiDreamDream;
+      'api::enrichment-quota.enrichment-quota': ApiEnrichmentQuotaEnrichmentQuota;
+      'api::invite-code.invite-code': ApiInviteCodeInviteCode;
+      'api::story.story': ApiStoryStory;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;
