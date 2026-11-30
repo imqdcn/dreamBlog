@@ -4,6 +4,8 @@
 
 系统支持多用户：每个用户只能访问自己的记录，可在注册时或设置页绑定小智接入点；没有设备的用户也能通过网页手动输入或语音输入补记。
 
+除了记录与浏览，Studio_Service 还提供 **Dream_Agent 分析助手**：用户可以用自然语言提问（如「最近一个月我的情绪趋势如何」「找出和这个梦相似的其他梦」），Agent 会调用只读工具检索、统计并基于自己的记录回答。
+
 ## 架构
 
 ```
@@ -15,6 +17,7 @@
   → LLM API 按类型加工（标题/摘要/关键词/情绪）
   → Strapi CMS（REST + API Token，按 owner 隔离）
   → Nuxt 前端（多类型日记流 + 日历 + 统计 + 小屋）
+  → 分析助手：Nuxt → Studio_Service（Dream_Agent）→ 只读工具检索/统计 → Strapi
   → 部署到 GitHub Pages / Vercel
 ```
 
@@ -24,8 +27,8 @@
 | --- | --- | --- | --- |
 | Strapi CMS | [`backend/`](./backend) | 记录、用户、邀请码、设备绑定与额度模型；REST API 与所有者过滤 | 自托管云服务器 |
 | MCP Server | [`mcp-server/`](./mcp-server) | WS 多连接、多入口工具（梦境/心情/日记）+ LLM 加工 | 自托管云服务器 |
-| Studio Service | [`studio-service/`](./studio-service) | 小屋：用户 JWT 登录、记录写入、故事生成、Dream_Agent（独占服务端密钥） | 自托管云服务器 |
-| Nuxt 前端 | [`frontend/`](./frontend) | 登录/注册、多类型日记流、日历/统计/宇宙、设备与额度设置 | GitHub Pages / Vercel |
+| Studio Service | [`studio-service/`](./studio-service) | 小屋：用户 JWT 登录、记录写入、故事生成、Dream_Agent 分析助手（独占服务端密钥） | 自托管云服务器 |
+| Nuxt 前端 | [`frontend/`](./frontend) | 登录/注册、多类型日记流、日历/统计/宇宙、分析助手对话、设备与额度设置 | GitHub Pages / Vercel |
 
 ### 组件边界与密钥
 

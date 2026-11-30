@@ -1,6 +1,6 @@
 # Frontend · Nuxt
 
-梦境 / 心情 / 日记的日记流与统计可视化。纯静态站点（`ssr: false`），登录后携带 JWT 从 Backend 读取当前用户的数据。
+梦境 / 心情 / 日记的日记流与统计可视化，以及基于自己记录的 Dream_Agent 分析助手。纯静态站点（`ssr: false`），登录后携带 JWT 访问 Backend 与 Studio_Service。
 
 ## 页面
 
@@ -8,9 +8,10 @@
 - `/login`、`/register`：用户名 + 口令登录；邀请码注册
 - `/journal`：记录入口（类型选择、语音输入、待确认区）
 - `/settings`：设备接入点绑定、加工额度、修改口令
-- `/calendar`、`/stats`、`/universe`：日历、统计与梦境宇宙，均支持按类型筛选
+- `/calendar`、`/stats`、`/universe`：日历、统计（情绪趋势/分布、词云、热力图）与梦境宇宙，均支持按类型筛选
+- `/assistant`：Dream_Agent 分析助手（自然语言提问，工具检索/趋势/相似度）
+- `/assistant/runs`、`/assistant/runs/:runId`：历史运行列表与 Trace 详情
 - `/dream/:id`：记录详情（全文、关键词、原始口述）
-- `/stats`：统计（情绪趋势折线、情绪分布、关键词云、梦境日历热力图）
 
 ## 技术栈
 

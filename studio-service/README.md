@@ -1,12 +1,12 @@
 # Studio_Service · 梦境小屋与分析助手
 
-服务端组件，负责 Owner 登录认证、梦境写入、故事生成（Story）与 Dream_Agent（分析助手）。所有敏感密钥（Strapi Write_Token、LLM 密钥、Owner 口令、会话签名密钥）**只存在于本服务的环境变量中**，浏览器端与 Backend 均不持有。
+服务端组件，负责用户 JWT 校验、记录写入、故事生成（Story）与 Dream_Agent（分析助手）。所有敏感密钥（Strapi Write_Token、LLM 密钥、JWT 校验密钥、服务间令牌）**只存在于本服务的环境变量中**，浏览器端与 Backend 均不持有。
 
 ## 组件边界
 
 ```
 Frontend（GitHub Pages / Vercel，静态）
-   │  HTTPS + 会话 Cookie / 凭证
+   │  HTTPS + Authorization: Bearer <用户 JWT>
    ▼
 Studio_Service（本服务，:8787）──► LLM（OpenAI 兼容接口）
    │  Write_Token（custom，最小权限）
@@ -16,7 +16,7 @@ Backend / Strapi（dream / story / agent-run）
 
 - Frontend：只知道 `NUXT_PUBLIC_STUDIO_URL`，不含任何密钥。
 - Studio_Service：认证、写入、LLM 调用、Agent 运行与进度查询均在此。
-- Backend：存储数据；Write_Token 只授予所需的最小权限（不含 Dream 删除）。
+- Backend：存储数据；Write_Token 只授予所需的最小权限（含记录删除、额度与用户查询，见 `setup-access.js`）。
 - MCP Server：独立组件，使用自己的 `STRAPI_TOKEN`，与本服务互不依赖。
 
 ## 环境变量
@@ -29,8 +29,10 @@ Backend / Strapi（dream / story / agent-run）
 | --- | --- |
 | `STUDIO_STRAPI_TOKEN` | Strapi Write_Token（见下文创建步骤） |
 | `STUDIO_LLM_API_KEY` | LLM 密钥；Docker 编排下留空会回退到 `LLM_API_KEY` |
-| `STUDIO_OWNER_PASSPHRASE` | Owner 登录口令，至少 12 个字符 |
-| `STUDIO_SESSION_SECRET` | 会话签名密钥（HMAC-SHA256），随机值 |
+| `STUDIO_BACKEND_JWT_SECRET` | 与 Backend 的 `JWT_SECRET` 相同，用于本地校验用户 JWT |
+| `STUDIO_SESSION_SECRET` | 旧版自签会话的签名密钥（兼容期保留） |
+
+仅当 `LEGACY_PASSPHRASE_LOGIN=true` 时另需 `STUDIO_OWNER_PASSPHRASE` 与 `LEGACY_OWNER_USERNAME`。
 
 生成会话密钥：
 
