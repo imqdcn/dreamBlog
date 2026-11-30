@@ -13,7 +13,7 @@ interface RunItem {
   createdAt?: string;
 }
 
-const session = useOwnerSession();
+const session = useUserSession();
 const studio = useStudio();
 
 const items = ref<RunItem[]>([]);
@@ -40,7 +40,7 @@ async function load(p = 1) {
 }
 
 onMounted(() => {
-  if (session.isOwner.value) void load(1);
+  if (session.isLoggedIn.value) void load(1);
 });
 </script>
 
@@ -48,7 +48,7 @@ onMounted(() => {
   <div class="runs">
     <AppButton variant="ghost" size="sm" to="/assistant" class="runs__back">← 返回梦境分析助手</AppButton>
     <h1 class="page-title">运行记录</h1>
-    <EmptyState v-if="!session.isOwner.value" icon="sparkles" title="仅 Owner 登录后可查看运行记录。" />
+    <EmptyState v-if="!session.isLoggedIn.value" icon="sparkles" title="仅 Owner 登录后可查看运行记录。" />
 
     <template v-else>
       <ErrorBlock

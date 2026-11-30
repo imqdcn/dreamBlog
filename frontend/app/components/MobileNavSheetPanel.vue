@@ -30,7 +30,7 @@ function logout() {
       </div>
       <NuxtLink v-if="model.showRecord" :to="RECORD_LINK" class="entry entry--record" @click="emit('close')">
         <AppIcon name="plus" :size="18" />
-        <span>记录一场梦</span>
+        <span>记录</span>
       </NuxtLink>
       <section v-for="g in model.groups" :key="g.group" class="group">
         <h2 class="group__title">{{ g.title }}</h2>

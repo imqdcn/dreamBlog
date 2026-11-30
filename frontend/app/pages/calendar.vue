@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { buildMonthGrid } from '../utils/calendar';
+import { ENTRY_TYPE_META, ENTRY_TYPE_VALUES, type EntryType } from '../types/dream';
 const { data: dreams, pending, error, refresh } = useDreams();
+
+type Filter = 'all' | EntryType;
+const filter = ref<Filter>('all');
+const filters: Array<{ value: Filter; label: string }> = [
+  { value: 'all', label: '全部' },
+  ...ENTRY_TYPE_VALUES.map((t) => ({ value: t as Filter, label: ENTRY_TYPE_META[t].label })),
+];
+const filtered = computed(() =>
+  filter.value === 'all'
+    ? (dreams.value ?? [])
+    : (dreams.value ?? []).filter((d) => (d.entryType ?? 'dream') === filter.value),
+);
 
 const now = new Date();
 const year = ref(now.getFullYear());
@@ -10,7 +23,7 @@ const selectedDate = ref<string | null>(null);
 
 // 加载失败时不构建网格，因此不会渲染任何数量标注
 const cells = computed(() =>
-  error.value ? [] : buildMonthGrid(dreams.value ?? [], year.value, month.value),
+  error.value ? [] : buildMonthGrid(filtered.value, year.value, month.value),
 );
 /** 月首日是星期几（0=周日），用于前置空白格 */
 const leadingBlanks = computed(() => new Date(year.value, month.value - 1, 1).getDay());
@@ -54,6 +67,21 @@ function selectCell(c: { date: string; count: number }) {
       @retry="refresh()"
     />
     <template v-else>
+      <div class="cal-filters" role="tablist" aria-label="按类型筛选">
+        <button
+          v-for="item in filters"
+          :key="item.value"
+          type="button"
+          role="tab"
+          class="cal-filters__tab"
+          :class="{ 'cal-filters__tab--on': filter === item.value }"
+          :aria-selected="filter === item.value"
+          @click="filter = item.value"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
       <div class="cal-nav">
         <AppButton variant="secondary" size="sm" aria-label="上一月" @click="shiftMonth(-1)">‹ 上一月</AppButton>
         <strong class="cal-title">{{ year }} 年 {{ month }} 月</strong>
@@ -86,7 +114,8 @@ function selectCell(c: { date: string; count: number }) {
           class="surface cal-item"
         >
           <span class="cal-item__meta">{{ selectedCell.date }}</span>
-          <span class="cal-item__title">{{ d.title || '未命名的梦' }}</span>
+          <AppTag variant="neutral" size="sm">{{ ENTRY_TYPE_META[d.entryType ?? 'dream'].label }}</AppTag>
+          <span class="cal-item__title">{{ d.title || '未命名的记录' }}</span>
         </NuxtLink>
       </div>
     </template>
@@ -98,6 +127,26 @@ function selectCell(c: { date: string; count: number }) {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
+}
+.cal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--sp-3);
+}
+.cal-filters__tab {
+  padding: 6px 14px;
+  border: 1px solid var(--ink-600);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.cal-filters__tab--on {
+  border-color: var(--teal-400);
+  color: var(--teal-300);
 }
 .cal-nav {
   display: flex;

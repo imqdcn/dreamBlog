@@ -16,12 +16,20 @@ export type StoryRequestResult =
   | { ok: true; value: StoryRequest }
   | { ok: false; reason: string };
 
-export type ExistsFn = (documentId: string) => boolean | Promise<boolean>;
+/** 来源 Entry 的最小信息：类型与确认状态（缺省视为 dream / confirmed，兼容历史数据） */
+export interface SourceEntryRef {
+  entryType?: string;
+  status?: string;
+}
+
+/** 按 documentId 查找来源 Entry；找不到返回 null。调用方须已按当前 User 过滤。 */
+export type LookupFn = (documentId: string) => SourceEntryRef | null | Promise<SourceEntryRef | null>;
 
 /**
  * 校验故事创建请求。任何一项失败都返回指明具体原因的错误（调用方映射为 400，且不得调用 LLM）。
+ * 来源 Entry 必须属于当前 User（由 lookup 保证）、entryType=dream 且 status=confirmed（需求 15.9、15.10）。
  */
-export async function validateStoryRequest(body: unknown, existsFn: ExistsFn): Promise<StoryRequestResult> {
+export async function validateStoryRequest(body: unknown, lookup: LookupFn): Promise<StoryRequestResult> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return { ok: false, reason: 'request body must be an object' };
   }
@@ -39,7 +47,14 @@ export async function validateStoryRequest(body: unknown, existsFn: ExistsFn): P
     return { ok: false, reason: `style must be one of: ${STORY_STYLES.join(', ')}` };
   }
   for (const id of ids) {
-    if (!(await existsFn(id))) return { ok: false, reason: `dream not found: ${id}` };
+    const entry = await lookup(id);
+    if (!entry) return { ok: false, reason: `dream not found: ${id}` };
+    if ((entry.entryType ?? 'dream') !== 'dream') {
+      return { ok: false, reason: `only dream entries can be used as story source: ${id}` };
+    }
+    if (entry.status !== undefined && entry.status !== 'confirmed') {
+      return { ok: false, reason: `story source must be confirmed: ${id}` };
+    }
   }
   return { ok: true, value: { dreamIds: [...ids], style: style as StoryStyle } };
 }

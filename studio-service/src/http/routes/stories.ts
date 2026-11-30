@@ -29,14 +29,14 @@ export const registerStoryRoutes: RouteRegistrar = (app, deps) => {
       throw invalidArgument('请求体不是合法的 JSON');
     }
 
-    // 校验的同时读取每条 Dream，避免二次读取
+    // 校验的同时读取每条 Entry（owner 过滤在 getDream 内完成），避免二次读取
     const loaded = new Map<string, DreamRecord>();
     const validation = await validateStoryRequest(body, async (id) => {
       const entity = await deps.strapi.getDream(ownerId, id);
       const dream = entity ? normalizeDream(entity) : null;
-      if (!dream) return false;
+      if (!dream) return null;
       loaded.set(id, dream);
-      return true;
+      return { entryType: dream.entryType, status: dream.status };
     });
     if (!validation.ok) throw invalidArgument(validation.reason);
     const { dreamIds, style } = validation.value;

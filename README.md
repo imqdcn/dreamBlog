@@ -52,6 +52,82 @@ npm run eval           # 真实 LLM
 - 收到 `SIGTERM` 时服务会取消运行中的 Run、排空加工队列后退出。
 - 会话限流、Run 进度与加工队列均在内存中，重启后丢失（进行中的 Run 需重新发起）；请勿运行多副本。
 
+## 多用户与多入口（v1.2）
+
+从 v1.2 起，Dream Blog 支持多用户：每个用户只能读写自己的记录，小智设备通过「设备绑定」关联到具体用户。完整上线顺序见 [`docs/multi-user-rollout.md`](docs/multi-user-rollout.md)。
+
+### 账号、口令与邀请码
+
+**两类账号**
+
+- **前台用户**（users-permissions）：在 `/login` 用「用户名 + 口令」登录，只能读写自己的记录。所有前台用户权限相同，没有“前台管理员”角色。
+- **Strapi 后台管理员**（admin）：登录 `/admin`，可查看全部数据、创建邀请码。两套账号与口令互不相通。
+
+**初始账号 `legacy-owner`**
+
+- 迁移脚本把存量无主记录归属到它；它只是普通前台用户，不是管理员。
+- 它的口令由部署者设置（脚本不会打印口令）：
+  ```bash
+  cd backend
+  NEW_PASSWORD='至少12位的口令' node ./scripts/reset-user-password.js legacy-owner
+  ```
+- 旧版“全站一个口令”的登录只在 `LEGACY_PASSPHRASE_LOGIN=true` 时启用（`STUDIO_OWNER_PASSPHRASE`），默认关闭，关闭时 `/v1/auth/legacy-login` 返回 404。
+
+**邀请码**
+
+- 只有**能登录服务器执行脚本的人**或 **Strapi 后台管理员**能生成；前台普通用户没有生成入口或接口。
+- 生成（一次性、带有效期，默认 7 天）：
+
+  ```bash
+  cd backend
+  node ./scripts/create-invite-code.js              # 默认 7 天
+  node ./scripts/create-invite-code.js --days=1     # 1 天
+  node ./scripts/create-invite-code.js --hours=12   # 12 小时
+
+  # Docker Compose 部署
+  docker compose exec backend node ./scripts/create-invite-code.js --days=7
+  ```
+
+- 也可以在 Strapi 后台手动创建：Content Manager → **Invite Code** → Create new entry，填写 `code`（至少 16 个字符、全局唯一）与 `expiresAt`，`usedAt`/`usedBy` 留空。
+- 邀请码只在创建时打印一次；`code` 字段为 private，API 不返回。
+- 注册必须走 `/register`（或 `POST /api/invite-register`）并携带有效邀请码；users-permissions 的 `allow_register` 已由 grant 阶段关闭，`POST /api/auth/local/register` 返回 403，无法绕过。
+- 注册接口在事务内创建用户、可选的设备绑定并消耗邀请码，任一步失败都不会留下半条数据；成功后直接返回 JWT 并自动登录。
+- 未使用但要立即作废：在后台给该邀请码填 `usedAt`，或删除记录。
+
+**Studio_Service 的两个注意点**
+
+- `STUDIO_BACKEND_JWT_SECRET` 必须与 Backend 的 `JWT_SECRET` 相同，否则无法校验前台登录态。
+- 修改 `studio-service/.env` 或更新代码后，需要重新 `npm run build` 并重启进程；旧进程不会热加载新配置。
+
+### 设备接入点绑定、更换与解除
+
+- 登录后进入「小屋设置 → 小智设备」：未绑定时显示空状态；绑定时显示末 4 位掩码、连接状态与失败原因。
+- 更换会先校验新接入点格式与占用情况，失败时保留原绑定不变；停用与解除不会删除已有记录。
+- 接入点只通过 HTTPS 提交（本机地址除外）；前端不保存接入点明文，提交后立即清空输入框。
+- 服务端用 `DEVICE_ENDPOINT_ENC_KEY` 加密存储接入点，接口与日志只输出掩码。
+
+### 无设备用户
+
+不绑定小智也能完整使用：网页「记录」可手动输入或使用浏览器语音输入，日记流、统计、日历、梦境宇宙、故事与助手都可用。空列表文案会引导手动或语音输入，不要求绑定设备。
+
+### 「尽力触发」的局限
+
+小智是否调用 `record_entry` 由模型根据工具描述自行判断（Best_Effort_Trigger）：可能漏触发，也可能误触发，**没有固定词必触发机制**。误触发的内容会以「待确认」出现在网页上，可确认、改类型确认或丢弃；漏触发的内容请用网页「记录」补记。
+
+### 浏览器语音识别
+
+语音输入只使用浏览器自带的 Speech Recognition，不上传音频、不需要额外密钥。
+
+- **连续聆听**：一句话结束后浏览器通常会主动结束会话，前端会在 200ms 后自动重启，按钮保持「停止聆听」，直到用户手动停止。
+- **结果处理**：识别结果始终以整段累计文本替换输入框，不会逐字追加；自动重启后保留已识别的内容。
+- **自动标点**：前端做确定性的文本整理，不调用 LLM。
+  - 去掉识别引擎在汉字之间插入的空格
+  - 在「但是、不过、然后、所以、因为、还有」等承接/转折词前补逗号
+  - 整段语音结束（点「停止聆听」或直接提交）时补句号；以「吗/呢/么」结尾时补问号
+  - 标点是规则近似，不理解语义，也不会删除「嗯、啊」等口头语
+- **条件**：需要安全上下文（HTTPS 或 localhost）和麦克风权限；Chrome 的识别依赖其在线语音服务，网络不通时会提示网络错误。
+- 支持度与识别准确率因浏览器和语言而异，未做跨浏览器验证；不支持或权限被拒绝时会提示，手动输入始终可用。
+
 ## 本地启动
 
 每个子项目各自独立，首次使用先按其目录内 README 安装依赖、复制 `.env.example` 为 `.env` 并填写。
@@ -80,7 +156,7 @@ npm run dev
 ```bash
 cd frontend
 npm install
-cp .env.example .env   # 填写 Strapi 公开读取地址
+cp .env.example .env   # 填写 Backend 地址（默认 http://localhost:1337）
 npm run dev            # http://localhost:3000
 ```
 
@@ -192,10 +268,10 @@ Strapi 的 CORS 由 `backend/config/middlewares.ts` 控制，它从环境变量 
 
 ## 本地端到端已验证
 
-- Strapi `dream` 内容类型建模完成，REST 写入（带 Token）与公开只读（无 Token）均通过。
-- MCP Server 单元测试 22 项全过（消息序列化、Strapi 写入重试、LLM 解析/降级、工具逻辑）。
-- 前端聚合函数单测 11 项全过，静态构建成功（生成 SPA + 404 fallback）。
-- 前端 ↔ Strapi 跨域联调通过（CORS 放行、公开读取到数据）。
+- Strapi 内容类型、邀请码注册、设备绑定、所有者过滤均已通过真实 Strapi 集成测试。
+- MCP_Server 与 Studio_Service 的单元测试、属性测试与离线 Eval 全部通过。
+- 前端类型检查、组件单测与静态构建通过。
+- 匿名读权限已按 rollout 流程收回；登录用户通过 JWT 读取自己的数据。
 
 ## 前置准备（硬件侧）
 
@@ -257,15 +333,20 @@ curl -i -X POST "http://localhost:1337/api/dreams" \
 
 排查：
 ```bash
-# A. 确认公开只读是否开放（不带 Token 应返回 200 和数据）
-curl -s "http://localhost:1337/api/dreams?sort=dreamedAt:desc" -o /dev/null -w "%{http_code}\n"
+# A. 匿名读应被拒绝（说明 revoke-public 已生效，返回 401/403）
+curl -s "http://localhost:1337/api/dreams" -o /dev/null -w "%{http_code}\n"
 
-# B. 模拟前端跨域，确认 CORS 放行（应出现 Access-Control-Allow-Origin）
+# B. 用登录后的 JWT 读取应返回 200
+curl -s -H "Authorization: Bearer <登录拿到的 JWT>" \
+  "http://localhost:1337/api/dreams?sort=dreamedAt:desc" -o /dev/null -w "%{http_code}\n"
+
+# C. 模拟前端跨域，确认 CORS 放行（应出现 Access-Control-Allow-Origin）
 curl -s -H "Origin: https://<你的前端域名>" "http://localhost:1337/api/dreams" -D - -o /dev/null | grep -i access-control-allow-origin
 ```
-- A 返回 `403`：Public 只读没开 → 运行 `backend` 的 `node ./scripts/setup-access.js`（会开放 `find` / `findOne`）。
-- B 没有 `Access-Control-Allow-Origin`：`CORS_ORIGIN` 没包含你的前端域名 → 见上文「CORS 配置」。
-- 两个都正常但页面仍空：确认前端 `NUXT_PUBLIC_STRAPI_URL` 指向的就是这台 Strapi。
+- A 返回 `200`：Public 读权限还在，按 `docs/multi-user-rollout.md` 完成迁移后执行 `--phase=revoke-public`。
+- B 返回 `403`：Authenticated 缺少权限 → 运行 `node ./scripts/setup-access.js --phase=grant`。
+- C 没有 `Access-Control-Allow-Origin`：`CORS_ORIGIN` 没包含你的前端域名 → 见上文「CORS 配置」。
+- 都正常但页面仍空：确认已登录（未登录会被重定向到 `/login`），且 `NUXT_PUBLIC_STRAPI_URL` 指向这台 Strapi。
 
 ### 5. 梦境存进去了，但一直是「未命名的梦 / 未加工」
 

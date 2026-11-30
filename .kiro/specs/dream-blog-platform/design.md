@@ -1,3 +1,8 @@
+> **同步说明（multi-entry-multi-user）**：本文档中与匿名访问、单接入点相关的段落已被新 spec 取代。
+> - 匿名访客不再拥有 Entry/Story 的读权限；所有读写都要求 User_Session。
+> - 单一 MCP_ENDPOINT 仅作为 Legacy_Owner 的兼容绑定保留，多用户通过 Device_Binding 绑定各自的接入点。
+> - 数据模型新增 Entry_Type、status、owner 与按类型过滤，具体以 .kiro/specs/multi-entry-multi-user/ 为准。
+
 # 设计文档：Dream Blog（梦境日记）
 
 ## Overview

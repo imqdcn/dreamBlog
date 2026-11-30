@@ -395,3 +395,11 @@
 5. THE design.md SHALL 列出每个 Uncovered_Scenario 的具体取舍，包括所用令牌、所用组件与布局决定。
 6. WHEN 设计稿后续补充某个 Uncovered_Scenario 的画板, THE design.md SHALL 将该场景的取舍更新为设计稿实测值。
 7. THE Frontend_App SHALL 不实现下列仅出现在设计稿中的元素，仅将其作为视觉参考：详情页「删除」「编辑标签」「珍藏」操作区、导出按钮、Record_Dialog 的三步进度条与预计时长、字数超限时禁用「保存」、统计页「最近 7 周」日历与脚注、统计页卡片副标题、空状态中的「记录一场梦」按钮（现有无此入口的页面）、浮层 Toast、各页面新增的「重试」按钮（现有无此操作的页面）。
+
+## 待核对（multi-entry-multi-user，仅提示，不改动上文条款）
+
+- 导航：入口文案改为「记录」；未登录时只提供登录页与注册页。
+- 登录页改为用户名 + 口令；新增邀请码注册页。
+- 小屋设置的设备区：未绑定空状态、接入点掩码、Connection_State、Failure_Category、更换/停用/解除。
+- 卡片与详情页：显示 Entry_Type 标识；新增 angry、tired、excited 三种情绪；非 dream 不显示清晰度。
+- 日记流与珍藏页新增「全部/梦境/心情/日记」过滤；日记流新增待确认区。

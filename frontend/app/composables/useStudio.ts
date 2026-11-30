@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { useOwnerSession, type OwnerSession } from './useOwnerSession';
+import { useUserSession, type UserSession } from './useUserSession';
 
 export const STUDIO_TIMEOUT_MS = 5000;
 export const MSG_SESSION_EXPIRED = '登录已失效，请重新登录';
@@ -9,11 +9,14 @@ export const MSG_UNAVAILABLE = '服务暂不可用';
 export class StudioError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string, message: string) {
+  /** 429 时的建议等待毫秒数（来自 Retry-After） */
+  retryAfterMs?: number;
+  constructor(status: number, code: string, message: string, retryAfterMs?: number) {
     super(message);
     this.name = 'StudioError';
     this.status = status;
     this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -28,7 +31,9 @@ export interface StudioRequestOptions {
 
 export interface StudioClientDeps {
   baseUrl: string;
-  session: Pick<OwnerSession, 'token' | 'clear' | 'current'>;
+  session: Pick<UserSession, 'token' | 'clear' | 'current'>;
+  /** 401 时清除会话后的导航（Nuxt 包装注入；测试可省略） */
+  onUnauthorized?: () => void;
   fetch?: typeof fetch;
   timeoutMs?: number;
 }
@@ -70,7 +75,7 @@ export function createStudioClient(deps: StudioClientDeps) {
       }, timeoutMs);
     });
 
-    const run = async (): Promise<{ status: number; ok: boolean; data: any }> => {
+    const run = async (): Promise<{ status: number; ok: boolean; data: any; retryAfterMs?: number }> => {
       const res = await doFetch(buildUrl(deps.baseUrl, path, opts.query), {
         method: opts.method ?? (hasBody ? 'POST' : 'GET'),
         headers,
@@ -84,10 +89,17 @@ export function createStudioClient(deps: StudioClientDeps) {
       } catch {
         data = null;
       }
-      return { status: res.status, ok: res.ok, data };
+      const retryAfterRaw = res.headers.get('retry-after');
+      const retryAfterSec = retryAfterRaw === null ? NaN : Number(retryAfterRaw);
+      return {
+        status: res.status,
+        ok: res.ok,
+        data,
+        retryAfterMs: Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : undefined,
+      };
     };
 
-    let result: { status: number; ok: boolean; data: any };
+    let result: { status: number; ok: boolean; data: any; retryAfterMs?: number };
     try {
       result = await Promise.race([run(), timeout]);
     } catch (e) {
@@ -116,9 +128,10 @@ export function createStudioClient(deps: StudioClientDeps) {
     if (result.status === 401 && !opts.anonymous) {
       deps.session.clear();
       notice.value = MSG_SESSION_EXPIRED;
+      deps.onUnauthorized?.();
       throw new StudioError(401, code, MSG_SESSION_EXPIRED);
     }
-    throw new StudioError(result.status, code, message);
+    throw new StudioError(result.status, code, message, result.retryAfterMs);
   }
 
   return { request, notice, unavailable };
@@ -132,9 +145,11 @@ let singleton: StudioClient | null = null;
 export function useStudio(): StudioClient {
   if (!singleton) {
     const config = useRuntimeConfig();
+    const session = useUserSession();
     singleton = createStudioClient({
       baseUrl: config.public.studioUrl as string,
-      session: useOwnerSession(),
+      session,
+      onUnauthorized: () => session.sessionExpired(),
     });
   }
   return singleton;

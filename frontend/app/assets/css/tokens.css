@@ -77,6 +77,9 @@
   --emotion-fearful: #c08e96;
   --emotion-sad: #86a0c4;
   --emotion-bizarre: #b9c46f;
+  --emotion-angry: #d97b6c;
+  --emotion-tired: #8d93b8;
+  --emotion-excited: #e6a3c4;
   --emotion-unknown: #9da9b6;
 
   --emotion-joyful-tint: rgba(227, 181, 103, 0.14);
@@ -86,6 +89,9 @@
   --emotion-fearful-tint: rgba(192, 142, 150, 0.14);
   --emotion-sad-tint: rgba(134, 160, 196, 0.14);
   --emotion-bizarre-tint: rgba(185, 196, 111, 0.14);
+  --emotion-angry-tint: rgba(217, 123, 108, 0.14);
+  --emotion-tired-tint: rgba(141, 147, 184, 0.14);
+  --emotion-excited-tint: rgba(230, 163, 196, 0.14);
   --emotion-unknown-tint: rgba(157, 169, 182, 0.14);
 
   /* ========================================================================

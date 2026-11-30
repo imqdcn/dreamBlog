@@ -1,5 +1,5 @@
 import type { Dream } from '../types/dream';
-import { dreamDateKey } from './aggregate';
+import { dreamDateKey, isVisible } from './aggregate';
 
 export interface MonthCell {
   /** YYYY-MM-DD */
@@ -21,6 +21,7 @@ export function buildMonthGrid(dreams: Dream[], year: number, month: number): Mo
 
   const buckets = new Map<string, Dream[]>();
   for (const d of dreams) {
+    if (!isVisible(d)) continue;
     const key = dreamDateKey(d);
     if (!key || !key.startsWith(prefix)) continue;
     const list = buckets.get(key);

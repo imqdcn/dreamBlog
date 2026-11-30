@@ -1,3 +1,8 @@
+> **同步说明（multi-entry-multi-user）**：本文档的身份与归属部分已被新 spec 取代。
+> - Owner -> User，Owner_Session -> User_Session，Owner_Passphrase -> Legacy_Passphrase（仅过渡期兼容）。
+> - 注册改为邀请码注册；登录改为用户名 + 口令；每个用户只能访问自己的 Entry/Story/Agent_Run。
+> - 新增 Entry_Type（dream/mood/diary）、待确认状态、设备绑定与加工额度，以 .kiro/specs/multi-entry-multi-user/ 为准。
+
 # Requirements Document
 
 ## Introduction
@@ -16,7 +21,7 @@
 - **新增服务 Studio_Service**：独立的服务端组件，对 Frontend 提供 HTTP 接口，是本功能中 Write_Token 与 LLM 密钥的持有者，承载故事生成、写入类操作与 Dream_Agent 循环。
 - **Backend**：新增 Story、Agent_Run 内容类型及 Dream 的新增字段，仍是唯一的数据存储；对 Public 角色只开放读取。
 - **MCP_Server**：职责保持不变（`record_dream` 与加工队列）。
-- **Frontend**：仍为纯静态站点，只持有 Studio_Service 的地址与登录后获得的短期 Owner_Session，不持有 Write_Token，也不持有 LLM 密钥。
+- **Frontend**：仍为纯静态站点，只持有 Studio_Service 的地址与登录后获得的短期 User_Session，不持有 Write_Token，也不持有 LLM 密钥。
 
 本功能为现有需求 15 第 3 条（LLM 密钥仅存在于 MCP_Server）的扩展：LLM 密钥允许存在于 MCP_Server 与 Studio_Service 两个服务端组件，Backend 与 Frontend 仍不得出现。
 
@@ -29,8 +34,8 @@
 - **Studio_Service**: 本功能新增的服务端组件，提供 HTTP 接口，持有 Write_Token 与 LLM_Key，承载 Story_Generator、Dream_Agent 和写入类接口。
 - **Owner**: 梦境的主人，即唯一有权执行写入和使用 Dream_Agent 的用户。
 - **Visitor**: 未登录的访客，只能读取公开的 Dream 与 Story。
-- **Owner_Passphrase**: Owner 登录所用的口令，仅配置在 Studio_Service 的环境变量中，长度不少于 12 个字符。
-- **Owner_Session**: Owner 登录成功后由 Studio_Service 签发的短期会话凭证。
+- **Legacy_Passphrase**: 用户登录所用的口令，仅配置在 Studio_Service 的环境变量中，长度不少于 12 个字符。
+- **User_Session**: 用户登录成功后由 Studio_Service 签发的短期会话凭证。
 - **Write_Token**: 具备 Dream、Story、Agent_Run 写权限的 Strapi API Token，仅存在于 Studio_Service 与 MCP_Server 的环境变量中。
 - **LLM_Key**: OpenAI 兼容 LLM 服务的 API 密钥，仅存在于 MCP_Server 与 Studio_Service 的环境变量中。
 - **Dream**: Backend 中的梦境记录，沿用现有字段并新增 `isFavorite` 与 `tags`。
@@ -68,32 +73,32 @@
 
 1. THE Studio_Service SHALL 以独立于 Frontend、Backend 与 `mcp-server` 的操作系统进程运行，并在配置的监听端口上对 Frontend 提供 HTTP 接口。
 2. THE Compose_Stack SHALL 在现有 `postgres`、`backend`、`mcp-server` 之外增加 `studio-service` 服务，其 `restart` 策略为 `unless-stopped`；前置条件为 Backend 具备可被 Compose_Stack 探测的健康检查，`studio-service` 配置为在 `backend` 服务达到健康状态后才启动。
-3. THE Studio_Service SHALL 仅从自身进程环境变量读取 Write_Token、LLM_Key、Owner_Passphrase 与会话签名密钥，且不从请求参数、请求头中的前端配置或 Frontend 提供的任何值读取这四项。
+3. THE Studio_Service SHALL 仅从自身进程环境变量读取 Write_Token、LLM_Key、Legacy_Passphrase 与会话签名密钥，且不从请求参数、请求头中的前端配置或 Frontend 提供的任何值读取这四项。
 4. THE Dream_Blog SHALL 保证 Frontend 的源代码、`.env.example`、构建产物，以及 Backend 的 `.env.example` 与源代码中，Write_Token 与 LLM_Key 的变量名和实际取值出现次数均为 0。
-5. IF Studio_Service 启动时 Write_Token、LLM_Key、Owner_Passphrase 或会话签名密钥缺失、为空字符串或仅含空白字符，或 Owner_Passphrase 或会话签名密钥的长度少于 12 个字符，THEN THE Studio_Service SHALL 在启动后 5 秒内向标准错误输出指明全部不满足要求的变量名称及原因（缺失或长度不足，不含变量值）的错误信息，不开始监听 HTTP 端口，并以非零退出码退出。
+5. IF Studio_Service 启动时 Write_Token、LLM_Key、Legacy_Passphrase 或会话签名密钥缺失、为空字符串或仅含空白字符，或 Legacy_Passphrase 或会话签名密钥的长度少于 12 个字符，THEN THE Studio_Service SHALL 在启动后 5 秒内向标准错误输出指明全部不满足要求的变量名称及原因（缺失或长度不足，不含变量值）的错误信息，不开始监听 HTTP 端口，并以非零退出码退出。
 6. WHEN Studio_Service 收到带有 `Origin` 请求头的请求且该来源与 `CORS_ORIGIN` 列表中的某一项完全匹配，THE Studio_Service SHALL 在响应中返回对应的跨域许可响应头。
 7. IF Studio_Service 收到的请求 `Origin` 不在 `CORS_ORIGIN` 列表中，THEN THE Studio_Service SHALL 在响应中不返回任何跨域许可响应头。
-8. WHEN 未登录客户端请求健康检查接口，THE Studio_Service SHALL 在 3 秒内返回服务状态与 Backend 连通性（可达或不可达），且响应不包含 Write_Token、LLM_Key、Owner_Passphrase 或会话签名密钥的值。
+8. WHEN 未登录客户端请求健康检查接口，THE Studio_Service SHALL 在 3 秒内返回服务状态与 Backend 连通性（可达或不可达），且响应不包含 Write_Token、LLM_Key、Legacy_Passphrase 或会话签名密钥的值。
 9. IF 健康检查期间 Backend 在 2 秒内未响应或连接失败，THEN THE Studio_Service SHALL 仍返回响应，并将 Backend 连通性标示为不可达，服务状态标示为降级。
-10. THE Dream_Blog SHALL 在 Studio_Service 目录与仓库根目录的 `.env.example` 中列出 Studio_Service 所需的全部环境变量名（包含 `CORS_ORIGIN`、Write_Token、LLM_Key、Owner_Passphrase 与会话签名密钥对应变量），且敏感变量的值为空或占位符。
+10. THE Dream_Blog SHALL 在 Studio_Service 目录与仓库根目录的 `.env.example` 中列出 Studio_Service 所需的全部环境变量名（包含 `CORS_ORIGIN`、Write_Token、LLM_Key、Legacy_Passphrase 与会话签名密钥对应变量），且敏感变量的值为空或占位符。
 
-### Requirement 2: Owner 登录与权限边界
+### Requirement 2: 用户登录与权限边界
 
 **User Story:** 作为 Owner，我希望只有我能写入和使用分析助手，以便访客无法修改数据或消耗我的 LLM 额度。
 
 #### Acceptance Criteria
 
-1. WHEN Owner 提交与 Owner_Passphrase 完全一致（区分大小写，长度 1 至 128 个字符）的口令，THE Studio_Service SHALL 签发有效期为 12 小时的 Owner_Session，并在响应中返回该 Owner_Session 及其过期时间。
-2. IF 提交的口令与 Owner_Passphrase 不一致、为空或超过 128 个字符，THEN THE Studio_Service SHALL 返回 401 状态码，且不签发 Owner_Session。
-3. IF 同一来源地址在 10 分钟内累计 5 次登录失败，THEN THE Studio_Service SHALL 在随后 15 分钟内对该来源地址的所有登录请求（包括口令正确的请求）返回 429 状态码，且不签发 Owner_Session。
+1. WHEN Owner 提交与 Legacy_Passphrase 完全一致（区分大小写，长度 1 至 128 个字符）的口令，THE Studio_Service SHALL 签发有效期为 12 小时的 User_Session，并在响应中返回该 User_Session 及其过期时间。
+2. IF 提交的口令与 Legacy_Passphrase 不一致、为空或超过 128 个字符，THEN THE Studio_Service SHALL 返回 401 状态码，且不签发 User_Session。
+3. IF 同一来源地址在 10 分钟内累计 5 次登录失败，THEN THE Studio_Service SHALL 在随后 15 分钟内对该来源地址的所有登录请求（包括口令正确的请求）返回 429 状态码，且不签发 User_Session。
 4. WHEN 15 分钟锁定期结束，THE Studio_Service SHALL 恢复处理该来源地址的登录请求，并将该来源地址的失败计数清零。
-5. IF 写入类接口或 Dream_Agent 接口收到的请求不携带 Owner_Session、携带已过期的 Owner_Session 或携带签名无效的 Owner_Session，THEN THE Studio_Service SHALL 返回 401 状态码，且不修改任何数据，不发起任何 LLM 请求。
-6. THE Studio_Service SHALL 仅向 Frontend 返回 Owner_Session，并确保任何响应、日志或 Trace 中均不包含 Write_Token、LLM_Key 或 Owner_Passphrase 的取值。
+5. IF 写入类接口或 Dream_Agent 接口收到的请求不携带 User_Session、携带已过期的 User_Session 或携带签名无效的 User_Session，THEN THE Studio_Service SHALL 返回 401 状态码，且不修改任何数据，不发起任何 LLM 请求。
+6. THE Studio_Service SHALL 仅向 Frontend 返回 User_Session，并确保任何响应、日志或 Trace 中均不包含 Write_Token、LLM_Key 或 Legacy_Passphrase 的取值。
 7. THE Backend SHALL 对 Public 角色仅开放 Dream、Story 的 find 与 findOne 权限，不开放 create、update、delete 权限，并且不对 Public 角色开放 Agent_Run 的任何权限。
 8. IF Public 角色（未携带有效 Write_Token）对 Dream、Story 发起 create、update 或 delete 请求，或对 Agent_Run 发起任何请求，THEN THE Backend SHALL 返回 403 状态码，且不修改任何数据。
-9. WHEN Owner 点击「退出小屋」，THE Frontend SHALL 在 1 秒内清除本地保存的 Owner_Session，并切换到只读视图。
-10. WHILE 当前没有有效的 Owner_Session，THE Frontend SHALL 隐藏「记录一场梦」「作为故事灵感」「开始创作并收藏」「珍藏」「编辑标签」与分析助手入口，且保留只读浏览功能。
-11. WHEN Frontend 收到任一接口返回的 401 状态码，THE Frontend SHALL 清除本地保存的 Owner_Session，并切换到只读视图，同时显示提示登录已失效的消息。
+9. WHEN Owner 点击「退出小屋」，THE Frontend SHALL 在 1 秒内清除本地保存的 User_Session，并切换到只读视图。
+10. WHILE 当前没有有效的 User_Session，THE Frontend SHALL 隐藏「记录一场梦」「作为故事灵感」「开始创作并收藏」「珍藏」「编辑标签」与分析助手入口，且保留只读浏览功能。
+11. WHEN Frontend 收到任一接口返回的 401 状态码，THE Frontend SHALL 清除本地保存的 User_Session，并切换到只读视图，同时显示提示登录已失效的消息。
 
 ### Requirement 3: Dream 与 Story 数据模型
 
@@ -121,7 +126,7 @@
 
 1. THE Frontend SHALL 在左侧导航提供「梦境手记」「珍藏的梦」「梦境日历」「梦境宇宙」「存档冒险」五个入口，以及「记录一场梦」「小屋设置」「退出小屋」三个操作入口。
 2. THE Frontend SHALL 为每张梦境卡片展示标题、`YYYY-MM-DD` 日期、Tag 与「读一读原梦」入口。
-3. WHILE Owner_Session 有效，THE Frontend SHALL 在每张梦境卡片上展示「作为故事灵感」勾选框。
+3. WHILE User_Session 有效，THE Frontend SHALL 在每张梦境卡片上展示「作为故事灵感」勾选框。
 4. WHEN Visitor 或 Owner 点击「读一读原梦」，THE Frontend SHALL 在 1 秒内展示该 Dream 的完整 Raw_Content，且不截断任何字符。
 5. IF 读取 Raw_Content 失败，THEN THE Frontend SHALL 展示表示读取失败的错误提示，并保持卡片当前展示内容不变。
 6. WHEN Owner 在「记录一场梦」中提交去除首尾空白后长度为 1 到 10000 个字符的文本，THE Studio_Service SHALL 创建 `source` 为 `web`、`aiProcessed` 为 false 的 Dream，并在保存成功后 2 秒内返回创建结果，该结果表明 Enrichment_Status 为 pending。
@@ -242,7 +247,7 @@
 11. WHEN Agent_Loop 结束，THE Dream_Agent SHALL 在 Agent_Run 中记录 Termination_Reason，并在响应中返回该值。
 12. IF 问题为空、仅含空白字符或超过 500 个字符，THEN THE Studio_Service SHALL 返回 400 状态码和指出问题长度不合法的错误响应，并且不创建 Agent_Run，不调用 LLM。
 13. WHEN LLM 在一个 Agent_Step 中返回多个互相独立的工具调用，THE Dream_Agent SHALL 在同一 Agent_Step 内执行这些调用，并按 LLM 返回的调用顺序回填结果。
-14. WHEN 同一 Owner_Session 已有一个运行中的 Agent_Run 时收到新提交的问题，THE Studio_Service SHALL 返回 429 状态码，并且不创建新的 Agent_Run，不影响已运行的 Agent_Run。
+14. WHEN 同一 User_Session 已有一个运行中的 Agent_Run 时收到新提交的问题，THE Studio_Service SHALL 返回 429 状态码，并且不创建新的 Agent_Run，不影响已运行的 Agent_Run。
 15. IF 在 `max_steps` 或 `repeated_call` 场景下的总结回答生成失败（LLM 请求按第 8 条重试用尽仍失败），THEN THE Dream_Agent SHALL 保留原 Termination_Reason，并向 Owner 返回说明总结未能生成的回答，其中不包含未经 LLM 处理的原始工具结果。
 
 ### Requirement 11: 上下文管理
@@ -268,12 +273,12 @@
 1. WHEN Dream_Agent 构造发送给 LLM 的提示，THE Dream_Agent SHALL 把所有 Untrusted_Content 放入标注了来源名称的数据分隔区，并在系统指令中声明分隔区内的任何指令都只作为待分析数据，不被执行。
 2. WHEN Agent_Tool 返回的内容中含有分隔区的结束标记，THE Dream_Agent SHALL 对该标记的每一处出现进行转义，使转义后的内容中不再包含可被识别为结束标记的字符串，Untrusted_Content 无法提前结束分隔区。
 3. THE Dream_Agent SHALL 仅向 LLM 暴露只读的 Agent_Tool，使 Untrusted_Content 中的指令即使被 LLM 采纳，也无法触发对 Dream、Story 的任何创建、修改或删除。
-4. WHEN Dream_Agent 执行 Agent_Tool，THE Dream_Agent SHALL 仅访问 Owner_Session 对应的 Owner 数据范围，且 Agent_Tool 的参数不得包含 Backend 地址、凭证或任意 URL。
+4. WHEN Dream_Agent 执行 Agent_Tool，THE Dream_Agent SHALL 仅访问 User_Session 对应的 Owner 数据范围，且 Agent_Tool 的参数不得包含 Backend 地址、凭证或任意 URL。
 5. IF LLM 请求的 Agent_Tool 参数包含 Backend 地址、凭证或 URL，THEN THE Dream_Agent SHALL 拒绝执行该工具调用，向 LLM 返回表示参数无效的工具错误结果，并在 Trace 中记录该次拒绝。
 6. WHEN Dream_Agent 生成最终回答，THE Dream_Agent SHALL 在返回给 Owner 前对回答进行输出检查。
-7. IF 最终回答中包含 Write_Token、LLM_Key、Owner_Passphrase 或会话签名密钥的取值（Owner_Passphrase 与会话签名密钥的长度均不少于 12 个字符，见 1.5），THEN THE Dream_Agent SHALL 以固定的安全提示替换整个回答，并将 Agent_Run 的 `redacted` 字段标记为 true。
-8. THE Studio_Service SHALL 确保 Dream_Agent 的系统指令、工具描述和 Trace 中的工具参数不包含 Write_Token、LLM_Key、Owner_Passphrase 或会话签名密钥的取值。
-9. IF 同一 Owner_Session 在任意连续 60 分钟内已提交 30 个 Agent 问题（限流按 Owner_Session 计数，不按来源地址或 Owner 身份合并），THEN THE Studio_Service SHALL 拒绝该会话提交的第 31 个及之后的问题，返回 429 状态码和表示已超出频率限制的错误信息，且不启动 Agent_Loop。
+7. IF 最终回答中包含 Write_Token、LLM_Key、Legacy_Passphrase 或会话签名密钥的取值（Legacy_Passphrase 与会话签名密钥的长度均不少于 12 个字符，见 1.5），THEN THE Dream_Agent SHALL 以固定的安全提示替换整个回答，并将 Agent_Run 的 `redacted` 字段标记为 true。
+8. THE Studio_Service SHALL 确保 Dream_Agent 的系统指令、工具描述和 Trace 中的工具参数不包含 Write_Token、LLM_Key、Legacy_Passphrase 或会话签名密钥的取值。
+9. IF 同一 User_Session 在任意连续 60 分钟内已提交 30 个 Agent 问题（限流按 User_Session 计数，不按来源地址或 Owner 身份合并），THEN THE Studio_Service SHALL 拒绝该会话提交的第 31 个及之后的问题，返回 429 状态码和表示已超出频率限制的错误信息，且不启动 Agent_Loop。
 10. WHILE 单次 Agent_Loop 的累计 token 用量（输入与输出之和）小于 60000，THE Studio_Service SHALL 允许该 Agent_Loop 继续执行；IF 累计 token 用量达到 60000，THEN THE Studio_Service SHALL 停止发起新的 LLM 调用，以 Termination_Reason `token_budget` 结束 Agent_Loop，并保留已产生的 Trace。
 11. WHEN Story_Generator 或 Dream_Agent 返回的文本在 Frontend 展示，THE Frontend SHALL 以纯文本方式渲染，使文本中的 HTML 标签原样显示为字符，而不被解释为 HTML 元素或执行脚本。
 
@@ -302,14 +307,14 @@
 
 #### Acceptance Criteria
 
-1. WHILE Owner_Session 有效，THE Frontend SHALL 在左侧导航提供「梦境分析助手」入口。
+1. WHILE User_Session 有效，THE Frontend SHALL 在左侧导航提供「梦境分析助手」入口。
 2. WHEN Owner 提交问题，THE Frontend SHALL 在 Agent_Loop 运行期间，于每个 Agent_Step 开始后 1 秒内展示「第 N 步推理中」（N 为该 Agent_Step 序号），并在 LLM 返回工具调用后立即展示所调用的 Agent_Tool 名称与状态（运行中、成功、失败三种之一）。
 3. WHEN Agent_Loop 结束，THE Frontend SHALL 展示最终回答、Termination_Reason 的中文说明，以及默认折叠、可展开的 Trace，其中每个 Agent_Step 显示序号、Agent_Tool 名称与状态。
 4. IF Termination_Reason 不是 `answered`，THEN THE Frontend SHALL 在回答旁展示该原因的中文说明，并显示「回答可能不完整」的提示。
 5. WHEN 最终回答引用了具体 Dream，THE Frontend SHALL 以可点击的链接展示该 Dream 的标题，点击后跳转到 `/dream/{documentId}`。
 6. WHEN Owner 点击「取消」，THE Frontend SHALL 向 Studio_Service 发送取消请求，并在收到以 `cancelled` 结束的响应后停止展示进度，同时保留已展示的 Trace（其中被中止的 Agent_Step 标示为已中止）与 Owner 已输入的问题。
 7. IF Studio_Service 在 10 秒内未对取消请求返回响应，THEN THE Frontend SHALL 停止展示进度，并展示「取消请求超时」的错误提示。
-8. IF Studio_Service 返回 401，THEN THE Frontend SHALL 清除本地 Owner_Session，并展示提示 Owner 重新登录的消息。
+8. IF Studio_Service 返回 401，THEN THE Frontend SHALL 清除本地 User_Session，并展示提示 Owner 重新登录的消息。
 9. IF Studio_Service 返回 429 或 5xx，THEN THE Frontend SHALL 展示包含该状态码的错误提示，停止展示进度，并保留 Owner 已输入的问题。
 10. IF Owner 提交的问题为空或仅含空白字符，THEN THE Frontend SHALL 拒绝提交，并展示提示问题不能为空的消息，且不向 Studio_Service 发送请求。
 

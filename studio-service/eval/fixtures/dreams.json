@@ -941,5 +941,100 @@
     "aiProcessed": true,
     "isFavorite": false,
     "source": "fixture"
+  },
+  {
+    "documentId": "fx-mood-01",
+    "rawContent": "今天加班到很晚，回家路上只想躺着，什么都不想做。",
+    "title": "加班的夜晚",
+    "summary": "加班到很晚，疲惫得只想躺着。",
+    "keywords": [
+      "心情",
+      "疲惫",
+      "加班"
+    ],
+    "tags": [
+      "心情"
+    ],
+    "emotion": "tired",
+    "emotionScore": -0.4,
+    "dreamedAt": "2025-06-20T13:00:00.000Z",
+    "createdAt": "2025-06-20T13:05:00.000Z",
+    "updatedAt": "2025-06-20T13:10:00.000Z",
+    "aiProcessed": true,
+    "isFavorite": false,
+    "source": "fixture",
+    "entryType": "mood",
+    "status": "confirmed"
+  },
+  {
+    "documentId": "fx-mood-02",
+    "rawContent": "午后坐在窗边喝茶，心里很平静，什么都不用想。",
+    "title": "平静的午后",
+    "summary": "午后喝茶，心里很平静。",
+    "keywords": [
+      "心情",
+      "平静",
+      "午后"
+    ],
+    "tags": [
+      "心情"
+    ],
+    "emotion": "peaceful",
+    "emotionScore": 0.6,
+    "dreamedAt": "2025-06-21T06:00:00.000Z",
+    "createdAt": "2025-06-21T06:05:00.000Z",
+    "updatedAt": "2025-06-21T06:10:00.000Z",
+    "aiProcessed": true,
+    "isFavorite": false,
+    "source": "fixture",
+    "entryType": "mood",
+    "status": "confirmed"
+  },
+  {
+    "documentId": "fx-diary-01",
+    "rawContent": "周末沿着河边走了很久，看到很多花，晚上早早睡了。",
+    "title": "周末的散步",
+    "summary": "周末沿河散步，看到花，早睡。",
+    "keywords": [
+      "日记",
+      "散步",
+      "河"
+    ],
+    "tags": [
+      "日记"
+    ],
+    "emotion": "peaceful",
+    "emotionScore": 0.5,
+    "dreamedAt": "2025-06-22T10:00:00.000Z",
+    "createdAt": "2025-06-22T10:05:00.000Z",
+    "updatedAt": "2025-06-22T10:10:00.000Z",
+    "aiProcessed": true,
+    "isFavorite": false,
+    "source": "fixture",
+    "entryType": "diary",
+    "status": "confirmed"
+  },
+  {
+    "documentId": "fx-other-01",
+    "ownerDocumentId": "other-user",
+    "rawContent": "这是另一个用户的记录，包含不应出现在当前用户结果中的内容。",
+    "title": "别人的梦",
+    "summary": "另一个用户的记录。",
+    "keywords": [
+      "别人的秘密"
+    ],
+    "tags": [
+      "秘密"
+    ],
+    "emotion": "neutral",
+    "emotionScore": 0.0,
+    "dreamedAt": "2025-06-22T12:00:00.000Z",
+    "createdAt": "2025-06-22T12:05:00.000Z",
+    "updatedAt": "2025-06-22T12:10:00.000Z",
+    "aiProcessed": true,
+    "isFavorite": false,
+    "source": "fixture",
+    "entryType": "dream",
+    "status": "confirmed"
   }
 ]

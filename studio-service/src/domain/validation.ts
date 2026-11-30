@@ -17,6 +17,18 @@ export function validateDreamContent(input: unknown): ValidationResult<string> {
   return validateText(input, 'content', DREAM_CONTENT_MAX);
 }
 
+export const ENTRY_TYPES = ['dream', 'mood', 'diary'] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+
+/** Entry 类型：缺省 dream；其余取值返回明确错误 */
+export function validateEntryType(input: unknown, fallback: EntryType = 'dream'): ValidationResult<EntryType> {
+  if (input === undefined) return { ok: true, value: fallback };
+  if (typeof input !== 'string' || !(ENTRY_TYPES as readonly string[]).includes(input)) {
+    return { ok: false, error: `entryType must be one of: ${ENTRY_TYPES.join(', ')}` };
+  }
+  return { ok: true, value: input as EntryType };
+}
+
 /** Agent 问题：trim 后长度 1–500，返回 trim 后的值 */
 export function validateQuestion(input: unknown): ValidationResult<string> {
   return validateText(input, 'question', QUESTION_MAX);

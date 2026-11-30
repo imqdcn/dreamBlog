@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { selectFavorites } from '../utils/favorites';
+import { ENTRY_TYPE_META, ENTRY_TYPE_VALUES, type EntryType } from '../types/dream';
 
 const { data: dreams, pending, error, refresh } = useDreams();
-const session = useOwnerSession();
+const session = useUserSession();
 const studio = useStudio();
 
-const favorites = computed(() => selectFavorites(dreams.value ?? []));
+type Filter = 'all' | EntryType;
+const filter = ref<Filter>('all');
+const allFavorites = computed(() => selectFavorites(dreams.value ?? []));
+const favorites = computed(() =>
+  filter.value === 'all'
+    ? allFavorites.value
+    : allFavorites.value.filter((d) => (d.entryType ?? 'dream') === filter.value),
+);
+const filters: Array<{ value: Filter; label: string }> = [
+  { value: 'all', label: '全部' },
+  ...ENTRY_TYPE_VALUES.map((t) => ({ value: t as Filter, label: ENTRY_TYPE_META[t].label })),
+];
 
 /** 正在取消珍藏的 documentId，防止重复提交 */
 const busy = ref<string | null>(null);
@@ -45,7 +57,22 @@ async function unfavorite(d: { documentId?: string; id: number }) {
 
 <template>
   <div class="fav-page">
-    <h2 class="fav-title">珍藏的梦</h2>
+    <h2 class="fav-title">珍藏的记录</h2>
+
+    <div class="fav-filters" role="tablist" aria-label="按类型筛选">
+      <button
+        v-for="item in filters"
+        :key="item.value"
+        type="button"
+        role="tab"
+        class="fav-filters__tab"
+        :class="{ 'fav-filters__tab--on': filter === item.value }"
+        :aria-selected="filter === item.value"
+        @click="filter = item.value"
+      >
+        {{ item.label }}
+      </button>
+    </div>
 
     <div v-if="pending" class="fav-list" role="status" aria-live="polite">
       <span class="sr-only">正在加载珍藏的梦…</span>
@@ -65,8 +92,8 @@ async function unfavorite(d: { documentId?: string; id: number }) {
 
     <EmptyState
       v-else-if="favorites.length === 0"
-      title="还没有珍藏的梦。"
-      description="Owner 登录后，可以对小智说「珍藏这个梦」，或通过 Studio 将喜欢的梦设为珍藏"
+      :title="allFavorites.length ? '这个类型下还没有珍藏。' : '还没有珍藏的记录。'"
+      description="在记录卡片上点击「珍藏」，喜欢的记录就会出现在这里。"
     />
 
     <template v-else>
@@ -81,7 +108,7 @@ async function unfavorite(d: { documentId?: string; id: number }) {
             <div class="fav-card-title">{{ d.title || '未命名的梦' }}</div>
             <div class="fav-summary">{{ excerpt(d) }}</div>
           </NuxtLink>
-          <div v-if="session.isOwner.value" class="fav-actions">
+          <div v-if="session.isLoggedIn.value" class="fav-actions">
             <AppButton
               variant="secondary"
               size="sm"
@@ -101,6 +128,25 @@ async function unfavorite(d: { documentId?: string; id: number }) {
 .fav-title {
   margin: 0 0 16px;
   color: var(--text-1);
+}
+.fav-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fav-filters__tab {
+  padding: 6px 14px;
+  border: 1px solid var(--ink-600);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.fav-filters__tab--on {
+  border-color: var(--teal-400);
+  color: var(--teal-300);
 }
 .fav-list {
   display: flex;

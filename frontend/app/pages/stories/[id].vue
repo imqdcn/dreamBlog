@@ -7,14 +7,24 @@ const route = useRoute();
 const config = useRuntimeConfig();
 const baseUrl = (config.public.strapiUrl as string).replace(/\/$/, '');
 const id = route.params.id as string;
-const session = useOwnerSession();
+const session = useUserSession();
 const studio = useStudio();
 
 const { data: story, pending, error } = await useAsyncData(`story-${id}`, async () => {
-  const res = (await ($fetch as unknown as (u: string, o?: Record<string, unknown>) => Promise<unknown>)(`${baseUrl}/api/stories/${encodeURIComponent(id)}`, {
-    params: { populate: 'sourceDreams' },
-  })) as { data?: any };
-  return res.data ? normalizeStory(res.data) : null;
+  try {
+    const res = (await ($fetch as unknown as (u: string, o?: Record<string, unknown>) => Promise<unknown>)(
+      `${baseUrl}/api/stories/${encodeURIComponent(id)}`,
+      {
+        params: { populate: 'sourceDreams' },
+        headers: session.token.value ? { Authorization: `Bearer ${session.token.value}` } : undefined,
+      },
+    )) as { data?: any };
+    return res.data ? normalizeStory(res.data) : null;
+  } catch (e) {
+    const status = (e as { response?: { status?: number } })?.response?.status;
+    if (status === 401) session.sessionExpired();
+    throw e;
+  }
 });
 
 const deleting = ref(false);
@@ -90,7 +100,7 @@ async function remove() {
         </li>
       </ul>
 
-      <div v-if="session.isOwner.value" class="story__actions">
+      <div v-if="session.isLoggedIn.value" class="story__actions">
         <ErrorBlock v-if="deleteError" variant="card" :title="deleteError" role="alert" />
         <AppButton
           variant="danger"

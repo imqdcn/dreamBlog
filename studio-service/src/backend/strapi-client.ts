@@ -185,6 +185,22 @@ export class StrapiClient {
     return this.findOwned('dreams', ownerDocumentId, documentId);
   }
 
+  /**
+   * 删除条目（先验证归属，可重试）。pending 与 confirmed 都允许删除。
+   * 不存在或不属于该 owner 时返回 false，不区分两者。
+   */
+  async deleteDream(ownerDocumentId: string, documentId: string): Promise<boolean> {
+    if (!(await this.findOwned('dreams', ownerDocumentId, documentId))) return false;
+    const path = `/api/dreams/${encodeURIComponent(documentId)}`;
+    try {
+      await this.request('DELETE', path, undefined, true);
+      return true;
+    } catch (err) {
+      if (err instanceof StrapiError && err.status === 404) return false;
+      throw err;
+    }
+  }
+
   /** 创建故事（POST，不重试）；写入 owner。 */
   async createStory(ownerDocumentId: string, story: StoryWrite): Promise<StrapiEntity> {
     requireOwnerId(ownerDocumentId);

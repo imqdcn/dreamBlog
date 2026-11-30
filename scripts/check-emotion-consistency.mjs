@@ -97,6 +97,14 @@ compare('studio-service/src/domain/types.ts (DreamEmotion)', unionValues(read('s
   if (keys && !keys.includes('unknown')) errors.push(`${util}: EMOTION_KEYS 缺少 unknown`);
 }
 
+// 镜像文件内容必须完全一致（MCP_Server 与 Studio_Service 各持一份，无法共享运行时模块）
+for (const [a, b] of [
+  ['studio-service/src/limits/quota-rules.ts', 'mcp-server/src/quota/quota-rules.ts'],
+  ['studio-service/src/llm/enrichment-rules.ts', 'mcp-server/src/enrichment-rules.ts'],
+]) {
+  if (read(a) !== read(b)) errors.push(`镜像文件不一致：${a} 与 ${b}`);
+}
+
 if (errors.length) {
   console.error('情绪集合不一致：');
   for (const e of errors) console.error(`  - ${e}`);

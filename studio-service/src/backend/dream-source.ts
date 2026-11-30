@@ -171,7 +171,14 @@ export class StrapiDreamSource {
 export class FixtureDreamSource implements ReadOnlyDreamSource {
   private cache: Promise<DreamRecord[]> | null = null;
 
-  constructor(private readonly fixturePath: string) {}
+  /**
+   * @param opts.ownerDocumentId 评估用：只返回该 owner 的条目（无 owner 字段的历史夹具仍可见），
+   *   用于在 Eval 层模拟 §2.3 的上游过滤。
+   */
+  constructor(
+    private readonly fixturePath: string,
+    private readonly opts: { ownerDocumentId?: string } = {},
+  ) {}
 
   private load(): Promise<DreamRecord[]> {
     if (!this.cache) {
@@ -188,15 +195,24 @@ export class FixtureDreamSource implements ReadOnlyDreamSource {
     return this.cache;
   }
 
+  private visible(list: readonly DreamRecord[]): DreamRecord[] {
+    const owner = this.opts.ownerDocumentId;
+    if (!owner) return [...list];
+    return list.filter((d) => {
+      const o = (d as { ownerDocumentId?: unknown }).ownerDocumentId;
+      return typeof o !== 'string' || o === owner;
+    });
+  }
+
   async listAll(signal: AbortSignal): Promise<DreamRecord[]> {
     signal.throwIfAborted();
     // 返回副本，避免调用方修改夹具
-    return (await this.load()).map((d) => ({ ...d }));
+    return this.visible(await this.load()).map((d) => ({ ...d }));
   }
 
   async getByDocumentId(id: string, signal: AbortSignal): Promise<DreamRecord | null> {
     signal.throwIfAborted();
-    const d = (await this.load()).find((x) => x.documentId === id);
+    const d = this.visible(await this.load()).find((x) => x.documentId === id);
     return d ? { ...d } : null;
   }
 }

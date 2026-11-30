@@ -25,12 +25,12 @@
     - `validateEndpointFormat(s)` 返回合法，或返回原因类别（non_wss、too_long、unparsable）；`maskEndpoint(s)` 只返回末尾 4 个字符
     - _Requirements: 2.13, 2.14, 10.5, 10.6, 10.19_
 
-  - [ ]* 1.3 编写属性测试：Endpoint_Format_Rule
+  - [x]* 1.3 编写属性测试：Endpoint_Format_Rule
     - 文件：`backend/src/utils/endpoint-format.property.test.ts`
     - **Property 2: Endpoint_Format_Rule 是纯函数且与长度/协议/可解析性严格对应**
     - **Validates: Requirements 2.13, 2.14, 10.6, 10.7**
 
-  - [ ]* 1.4 编写属性测试：接入点掩码
+  - [x]* 1.4 编写属性测试：接入点掩码
     - 文件：`backend/src/utils/endpoint-mask.property.test.ts`
     - **Property 3: 接入点掩码不泄露完整地址**
     - **Validates: Requirements 10.5, 10.19**
@@ -44,7 +44,7 @@
     - 新增 `backend/src/policies/owner-policy.ts`：输入 action、当前身份（JWT 用户、API Token、无身份）、既有所有者，输出「强制写入 owner」「视为不存在」「忽略请求体 owner」「缺少 owner 报 400」等决策
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6_
 
-  - [ ]* 1.7 编写属性测试：所有者策略
+  - [x]* 1.7 编写属性测试：所有者策略
     - 文件：`backend/src/policies/owner-policy.property.test.ts`
     - **Property 10: Owner 过滤策略覆盖所有身份与操作组合**
     - **Validates: Requirements 4.3, 4.4, 4.5, 4.6, 4.12**
@@ -54,7 +54,7 @@
     - 校验 entryType 与 status 取值；entryType 不是 dream 时拒绝非空 clarity；emotion 必须属于该类型的集合；`source` 不加枚举限制
     - _Requirements: 1.7, 1.8, 1.9, 1.10, 1.11_
 
-  - [ ]* 1.9 编写属性测试：写入校验
+  - [x]* 1.9 编写属性测试：写入校验
     - 文件：`backend/src/validation/dream.property.test.ts`
     - **Property 1: entryType/status/emotion/clarity 的联动校验**
     - **Validates: Requirements 1.8, 1.9, 1.10**
@@ -63,7 +63,7 @@
     - 新增 `backend/src/middlewares/login-guard.ts`，算法取自 `studio-service/src/auth/login-guard.ts`（10 分钟 5 次失败，锁 15 分钟，去掉 Hono 依赖）
     - _Requirements: 3.4, 3.5, 3.6_
 
-  - [ ]* 1.11 编写属性测试：登录失败锁定
+  - [x]* 1.11 编写属性测试：登录失败锁定
     - 文件：`backend/src/middlewares/login-guard.property.test.ts`
     - **Property 11: 登录失败锁定状态机**
     - **Validates: Requirements 3.4, 3.5, 3.6**
@@ -73,22 +73,22 @@
     - 新增 `mcp-server/src/tools/entry-status.ts`（`type` 与 `confirmed` 推出 status）、`mcp-server/src/tools/dedupe.ts`（同一 Device_Binding 60 秒内同 type 同内容去重）、`mcp-server/src/tools/limits.ts`（60 分钟 60 次滑动窗口、Pending_Entry 上限 20）
     - _Requirements: 9.4, 11.1, 11.2, 11.15, 13.7, 13.8, 13.9, 13.10_
 
-  - [ ]* 1.13 编写属性测试：pending 与 confirmed 判定
+  - [x]* 1.13 编写属性测试：pending 与 confirmed 判定
     - 文件：`mcp-server/src/tools/entry-status.property.test.ts`
     - **Property 4: record_entry 的 pending/confirmed 判定**
     - **Validates: Requirements 9.4, 11.1, 11.2**
 
-  - [ ]* 1.14 编写属性测试：60 秒去重窗口
+  - [x]* 1.14 编写属性测试：60 秒去重窗口
     - 文件：`mcp-server/src/tools/dedupe.property.test.ts`
     - **Property 5: 60 秒去重窗口**
     - **Validates: Requirements 11.15**
 
-  - [ ]* 1.15 编写属性测试：60 分钟调用频率窗口
+  - [x]* 1.15 编写属性测试：60 分钟调用频率窗口
     - 文件：`mcp-server/src/tools/call-window.property.test.ts`
     - **Property 7: 60 分钟调用频率滑动窗口**
     - **Validates: Requirements 13.7, 13.8**
 
-  - [ ]* 1.16 编写属性测试：Pending_Entry 数量上限
+  - [x]* 1.16 编写属性测试：Pending_Entry 数量上限
     - 文件：`mcp-server/src/tools/pending-cap.property.test.ts`
     - **Property 8: Pending_Entry 数量上限**
     - **Validates: Requirements 13.9, 13.10**
@@ -98,7 +98,7 @@
     - 输入计数、上限、记录日期、当前时刻与时区（默认 Asia/Shanghai），输出是否允许加工；跨自然日按重置后的 0 计算
     - _Requirements: 13.1, 13.2, 13.3, 13.5_
 
-  - [ ]* 1.18 编写属性测试：每日加工额度
+  - [x]* 1.18 编写属性测试：每日加工额度
     - 文件：`studio-service/src/limits/quota-daily.property.test.ts`
     - **Property 6: 每日加工额度的允许判定与自然日重置**
     - **Validates: Requirements 13.1, 13.2, 13.3, 13.5**
@@ -108,7 +108,7 @@
     - 修改 `mcp-server/src/llm-processor.ts` 与 `studio-service/src/llm/enrich.ts`：`enrich(rawContent, entryType)` 按类型选规则；emotion 不在该类型集合内或缺失时取 neutral；emotionScore 限制在 [-1, 1]；rawContent 放入 `<untrusted_content>` 数据区并声明其中指令不执行
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.7, 12.8, 12.13, 12.14_
 
-  - [ ]* 1.20 编写属性测试：LLM 输出规整
+  - [x]* 1.20 编写属性测试：LLM 输出规整
     - 文件：`mcp-server/src/llm-processor.property.test.ts`、`studio-service/src/llm/enrich.property.test.ts`
     - **Property 12: LLM 输出的情绪与分数始终落在合法范围（按类型参数化）**
     - **Validates: Requirements 12.7, 12.8**
@@ -117,7 +117,7 @@
     - 新增 `mcp-server/src/logging.ts`：`buildLogEntry({tool, type, bindingId, result})`，不接收也不输出 content 全文
     - _Requirements: 8.10, 13.12_
 
-  - [ ]* 1.22 编写属性测试：日志不泄露原文
+  - [x]* 1.22 编写属性测试：日志不泄露原文
     - 文件：`mcp-server/src/logging.property.test.ts`
     - **Property 15: 工具调用日志不泄露原文**
     - **Validates: Requirements 8.10**
@@ -223,7 +223,7 @@
     - 覆盖：Write_Token 创建 Entry、Story、Agent_Run 缺 owner 返回 400；Authenticated 与 Public 对 Agent_Run 无任何权限；documents 中间件在 controller 被绕过时仍拒绝缺 owner 的 create
     - _Requirements: 4.1, 4.2, 4.8_
 
-  - [ ]* 4.9 编写登录锁定与口令重置失效的集成测试
+  - [x]* 4.9 编写登录锁定与口令重置失效的集成测试
     - 文件：`backend/tests/login-lock-and-reset.test.ts`
     - 覆盖：连续 5 次失败后 429（含口令正确的请求）、15 分钟后恢复；重置口令后旧 JWT 返回 401；登录失败响应对「用户名不存在」与「口令错误」一致
     - _Requirements: 2.9, 3.3, 3.4, 3.5, 3.6, 3.7_
@@ -235,7 +235,7 @@
     - 未带 `mcpEndpoint` 时完成无绑定注册；使用 users-permissions 的 `user.add`，口令哈希由插件完成
     - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.12, 2.13, 2.14, 2.15, 2.16, 2.17, 19.7_
 
-  - [ ]* 5.2 编写注册原子性与失败路径测试
+  - [x]* 5.2 编写注册原子性与失败路径测试
     - 文件：`backend/tests/invite-register.test.ts`
     - 覆盖：最后一步失败时 User 与 Device_Binding 都未创建、邀请码未消耗；接入点格式非法返回 400，已占用返回 409；邀请码无效、已用、过期；用户名重复；匿名 `auth.register` 不可用
     - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.14, 2.15, 2.16_
@@ -272,7 +272,7 @@
     - 脚本接受 Legacy_Owner 用户名；修改前先输出各类型待处理数量，没有 `--confirm` 不写入；用户不存在时输出错误、不修改任何记录并以非零退出码退出；逐条独立写入，失败时输出失败记录标识并以非零退出码退出，已迁移记录不回滚，可重复执行；同时为未设置的 Entry 写入 entryType=dream 与 status=confirmed
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
-  - [ ]* 5.9 编写属性测试：迁移幂等与选择性
+  - [x]* 5.9 编写属性测试：迁移幂等与选择性
     - 文件：`backend/scripts/lib/plan-migration.property.test.ts`
     - **Property 9: 迁移脚本的幂等性与选择性**
     - **Validates: Requirements 6.1, 6.2, 6.3**
@@ -361,7 +361,7 @@
 - [x] 8. 检查点 - MCP_Server
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Studio_Service 多用户化
+- [x] 9. Studio_Service 多用户化
   - [x] 9.1 扩展配置与启动校验
     - 修改 `studio-service/src/config.ts`：新增 `STUDIO_BACKEND_JWT_SECRET`、`LEGACY_PASSPHRASE_LOGIN`、`LEGACY_OWNER_USERNAME`、`ENRICHMENT_QUOTA_DAILY`、`QUOTA_TIMEZONE`、`STUDIO_SERVICE_TOKEN`；`LEGACY_PASSPHRASE_LOGIN` 不为 true 时不要求 `STUDIO_OWNER_PASSPHRASE`；为 true 且 Legacy_Owner 未配置或查不到时，5 秒内向标准错误输出并以非零退出码退出；为 true 时启动日志输出警告且不含口令取值
     - _Requirements: 7.2, 7.4, 7.5, 7.6, 17.3_
@@ -379,7 +379,7 @@
     - 修改 `studio-service/src/http/routes/auth.ts`：`POST /v1/auth/login` 转发到 Backend `/api/auth/local` 并返回其 JWT；`POST /v1/auth/legacy-login` 仅在 `LEGACY_PASSPHRASE_LOGIN=true` 时可用，成功后签发属于 Legacy_Owner 的 12 小时会话，未开启时返回 404；新增 `GET /v1/me`（用户名、Legacy 标记、加工额度、是否已绑定设备）
     - _Requirements: 3.1, 7.1, 7.2, 7.3, 14.8_
 
-  - [~] 9.5 改造 Entry 路由
+  - [x] 9.5 改造 Entry 路由
     - 修改 `studio-service/src/http/routes/dreams.ts`：`POST /v1/dreams` 支持 `entryType`，创建 `source=web`、`status=confirmed` 的 Entry，2 秒内返回并后台加工（语音输入与手动输入走同一入口）；新增 `POST /v1/dreams/:id/confirm`（可带 entryType，非 pending 返回 409）；删除接口对 pending 与 confirmed 都可用；珍藏、标签、重试加工、加工状态查询都先校验归属，非本人返回 404；`emotion` 与类型联动校验
     - _Requirements: 4.10, 4.11, 11.12, 11.13, 11.14, 11.16, 11.17, 11.18, 14.2, 14.3, 18.4_
 
@@ -395,43 +395,43 @@
     - 修改 `studio-service/src/agent/run-registry.ts`、`studio-service/src/limits/sliding-window.ts`、`studio-service/src/http/routes/agent.ts`、`studio-service/src/http/routes/agent-executor.ts`：并发与每 60 分钟 30 个问题的键改为 ownerUserId；同一 User 已有运行中的 Run 时返回 429，不影响其他 User；Agent_Run 的列表、详情、取消、汇总只在当前 User 范围内
     - _Requirements: 13.11, 14.3, 14.4, 14.5_
 
-  - [~] 9.9 改造 Story 路由与来源校验
+  - [x] 9.9 改造 Story 路由与来源校验
     - 修改 `studio-service/src/http/routes/stories.ts` 与 `studio-service/src/domain/story-request.ts`：Story 带 owner；来源 Entry 必须属于当前 User、`entryType=dream` 且 `status=confirmed`，否则返回 400，不调用 LLM，不创建 Story
     - _Requirements: 4.9, 14.2, 15.9, 15.10_
 
-  - [ ] 9.10 给 Agent 工具增加 entryType 参数
+  - [x] 9.10 给 Agent 工具增加 entryType 参数
     - 修改 `studio-service/src/agent/tools/search-dreams.ts`、`emotion-trend.ts`、`find-similar-dreams.ts`、`keyword-stats.ts`、`get-dream.ts`、`common.ts`：`entryType` 取 dream、mood、diary、all，默认 dream；all 时结果项标注类型；`emotion_trend` 在 all 时按类型分组、不合并平均；`get_dream` 返回 entryType 且三种类型都可读（限当前 User）
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.6_
 
-  - [~] 9.11 同类型相似度、梦境宇宙与聚合忽略 pending
+  - [x] 9.11 同类型相似度、梦境宇宙与聚合忽略 pending
     - 修改 `studio-service/src/domain/similarity.ts`（不同类型不建立关联）、`studio-service/src/domain/stats.ts`（忽略 pending）、`studio-service/src/http/routes/universe.ts`（默认 dream，可切到 mood 或 diary，每次一种）、`studio-service/src/backend/dream-source.ts`（保证上游数据源不含 pending）
     - _Requirements: 11.9, 15.7, 15.8, 15.13_
 
-  - [~] 9.12 更新 Agent 提示词、Trace 与 Eval 用例
+  - [x] 9.12 更新 Agent 提示词、Trace 与 Eval 用例
     - 修改 `studio-service/src/agent/prompt.ts`（说明三种类型及何时传 entryType）与 `studio-service/src/agent/trace.ts`（记录每次工具调用实际使用的 entryType）
     - 在现有 Eval_Suite 目录（用 grep 定位 eval 用例位置，没有则新建 `studio-service/eval/`）新增至少 3 个用例：按 mood 提问并传入 entryType；默认不返回 mood 与 diary；夹具含另一个 User 的 Entry 且不出现在结果中；离线运行，不发真实 LLM 请求
     - _Requirements: 15.5, 15.14, 15.15_
 
-  - [~] 9.13 组装路由与启动流程
+  - [x] 9.13 组装路由与启动流程
     - 修改 `studio-service/src/http/app.ts` 与 `studio-service/src/index.ts`：注册新路由与 `requireUser`；把新增密钥登记到 `registerSecrets`；日志中不出现完整接入点
     - _Requirements: 3.10, 10.19, 17.3, 17.7_
 
-  - [~] 9.14 编写跨用户隔离测试（必做）
+  - [x] 9.14 编写跨用户隔离测试（必做）
     - 文件：`studio-service/src/http/routes/cross-user.test.ts` 与 `studio-service/src/backend/strapi-client.contract.test.ts`
     - 用户 A 对用户 B 的 Entry 执行读取、更新、删除、查询加工状态、重试加工、珍藏、打标签、选为 Story 灵感，全部返回 404 或 400 且 B 的数据不变；对 Story、Agent_Run 的详情、取消、删除同样如此；Agent 工具结果不含他人 Entry；类型层断言每个 StrapiClient 方法的 `ownerDocumentId` 必填；断言每个发往 Backend 的请求都带 owner 过滤
     - _Requirements: 4.9, 4.10, 4.11, 4.12, 14.1, 14.3, 15.1_
 
-  - [~] 9.15 编写无设备用户完整路径测试（必做）
+  - [x] 9.15 编写无设备用户完整路径测试（必做）
     - 文件：`studio-service/src/http/routes/unbound-user.test.ts`
     - 覆盖：无 Device_Binding 的 User 完成注册、手动记录、查看列表、删除；设备查询返回 200 与未绑定；Agent 与 Story 对该用户可用
     - _Requirements: 19.1, 19.4, 19.8_
 
-  - [ ]* 9.16 编写属性测试：Agent 工具按类型过滤
+  - [x]* 9.16 编写属性测试：Agent 工具按类型过滤
     - 文件：`studio-service/src/agent/tools/entry-type-filter.property.test.ts`
     - **Property 13: Agent 工具按 entryType 过滤与分组**
     - **Validates: Requirements 15.2, 15.3, 15.6, 15.7**
 
-  - [ ]* 9.17 编写属性测试：Story 来源只接受 dream
+  - [x]* 9.17 编写属性测试：Story 来源只接受 dream
     - 文件：`studio-service/src/domain/story-request.property.test.ts`
     - **Property 14: Story 来源校验仅接受 dream 类型**
     - **Validates: Requirements 15.9, 15.10**
@@ -441,44 +441,44 @@
     - 覆盖：Legacy 登录开关三种状态、旧 Owner_Session 返回 401、确认接口 409 分支、额度用尽的状态、同一 User 并发 Run 返回 429
     - _Requirements: 7.2, 7.3, 7.7, 11.12, 13.3, 14.5_
 
-- [~] 10. 检查点 - Studio_Service
+- [x] 10. 检查点 - Studio_Service
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 11. Frontend
-  - [~] 11.1 更新类型与情绪展示
+- [x] 11. Frontend
+  - [x] 11.1 更新类型与情绪展示
     - 修改 `frontend/app/types/dream.ts`（entryType、status、新增情绪与颜色变量）、`frontend/app/utils/emotion.ts`（angry、tired、excited；未知情绪显示「未知」与默认颜色及 emoji）、`frontend/app/utils/record-form.ts`（类型选择与 1 至 10000 字符校验）
     - _Requirements: 12.9, 12.11, 16.9_
 
-  - [~] 11.2 实现用户会话与路由守卫
+  - [x] 11.2 实现用户会话与路由守卫
     - 把 `frontend/app/composables/useOwnerSession.ts` 改名为 `useUserSession.ts`（存储键迁移，只保存 token 与过期时间）；新增 `frontend/app/middleware/auth.global.ts`（未登录只能访问 `/login`、`/register`）；修改 `useStudio.ts`、`useDreams.ts`：所有读取与写入请求附带 JWT；任一接口 401 时清除会话、跳登录并提示登录已失效；退出登录 1 秒内清除会话
     - _Requirements: 3.8, 3.9, 5.4, 5.5, 16.5, 16.6_
 
-  - [~] 11.3 实现登录页与注册页
+  - [x] 11.3 实现登录页与注册页
     - 修改 `frontend/app/pages/login.vue`（用户名加口令；429 时禁用按钮到等待时间结束，未知时 15 分钟；错误提示含状态码并保留用户名）；新增 `frontend/app/pages/register.vue`（用户名、口令、确认口令、邀请码、选填接入点；口令长度 12 至 128 与两次输入一致、接入点格式在本地校验，不合格不发请求；`mcpEndpoint` 字段错误显示在输入旁并保留用户名与邀请码；成功后直接进入已登录主页）
     - 按推荐值，待用户确认：Backend 登录失败返回 400，前端把登录接口的 400 当作凭据错误处理
     - _Requirements: 3.3, 16.1, 16.2, 16.3, 16.4, 16.16, 16.17, 19.7_
 
-  - [~] 11.4 实现语音输入与「记录」入口
+  - [x] 11.4 实现语音输入与「记录」入口
     - 新增 `frontend/app/composables/useVoiceInput.ts`（只用浏览器自带识别，识别结果只填入编辑框）；把 `frontend/app/components/RecordDreamDialog.vue` 改为 `RecordEntryDialog.vue`（类型选择默认梦境、语音控件、提交走 `POST /v1/dreams`）；不支持时禁用控件并提示；权限被拒绝提示一次且用户再次主动启动前不重试；识别出错保留已有内容；首次启动显示一次浏览器厂商可能处理音频的说明；Studio_Service 不可用时仍可填入文本并保留；不上传音频
     - _Requirements: 11.16, 11.17, 16.10, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11_
 
-  - [~] 11.5 实现类型过滤、卡片与详情页
+  - [x] 11.5 实现类型过滤、卡片与详情页
     - 修改 `frontend/app/pages/index.vue`、`journal.vue`、`favorites.vue`、`dream/[id].vue`、`components/JournalDreamCard.vue`、`components/DreamCard.vue`：「全部、梦境、心情、日记」过滤标签（默认全部，只显示 confirmed）；卡片显示类型标识；非 dream 不显示清晰度；详情页显示类型，他人或不存在的记录显示「未找到这条记录。」；珍藏、标签、删除对三种类型都可用；没有绑定设备时，空列表文案引导手动或语音输入
     - _Requirements: 16.7, 16.8, 16.9, 16.12, 16.13, 19.6_
 
-  - [~] 11.6 实现待确认区
+  - [x] 11.6 实现待确认区
     - 新增 `frontend/app/components/PendingEntriesPanel.vue` 并在 `journal.vue` 中使用；每条提供「确认」「改类型后确认」「丢弃」，分别调用 `POST /v1/dreams/:id/confirm` 与删除接口；pending 不进入其他列表与统计
     - _Requirements: 11.9, 11.11, 11.12_
 
-  - [~] 11.7 实现小屋设置的设备区
+  - [x] 11.7 实现小屋设置的设备区
     - 修改 `frontend/app/pages/settings.vue`，新增 `frontend/app/composables/useDeviceBinding.ts`：未绑定时显示「未绑定小智设备」空状态与「绑定接入点」操作，不显示错误、红点或阻断弹窗；已绑定时显示掩码、Connection_State 与 Failure_Category，支持更换、停用、解除；修改口令、当前加工额度、退出登录；非 HTTPS 且非本机地址时禁用接入点输入并说明；提交成功或失败后清空输入框，不写入浏览器存储
     - _Requirements: 10.5, 10.18, 10.20, 10.21, 16.11, 19.2, 19.3_
 
-  - [~] 11.8 日历、统计、梦境宇宙按类型处理
+  - [x] 11.8 日历、统计、梦境宇宙按类型处理
     - 修改 `frontend/app/pages/calendar.vue`、`stats.vue`、`universe.vue`、`frontend/app/utils/aggregate.ts`、`frontend/app/utils/calendar.ts`：日历默认全部类型并可过滤，每日详情卡片显示类型；统计页类型选择器默认 dream；宇宙默认 dream 并可切到 mood 或 diary；聚合函数忽略 pending
     - _Requirements: 15.8, 15.11, 15.12, 15.13_
 
-  - [~] 11.9 更新导航与入口
+  - [x] 11.9 更新导航与入口
     - 修改 `frontend/app/app.vue`、`components/AppSidebar.vue`、`components/BottomTab.vue`、`utils/nav.ts`：入口文案改为「记录」；未登录时只显示登录与注册入口；LLM、Story、Agent 返回的文本一律纯文本渲染
     - _Requirements: 5.4, 16.5, 16.10, 16.14_
 
@@ -486,41 +486,41 @@
     - 新增或修改：`frontend/app/composables/useVoiceInput.test.ts`（不支持、权限拒绝、出错三种路径）、`frontend/app/utils/endpoint-format.test.ts`、`frontend/app/utils/aggregate.test.ts`、`frontend/app/utils/calendar.test.ts`、`frontend/app/composables/useStudio.test.ts`（401 处理）
     - _Requirements: 3.9, 12.11, 15.13, 16.16, 18.5, 18.6, 18.7_
 
-- [~] 12. 检查点 - Frontend
+- [x] 12. 检查点 - Frontend
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. 配置、部署文件与文档
-  - [~] 13.1 更新环境变量模板与 Compose
+- [x] 13. 配置、部署文件与文档
+  - [x] 13.1 更新环境变量模板与 Compose
     - 修改 `.env.example`、`backend/.env.example`、`mcp-server/.env.example`、`studio-service/.env.example`、`frontend/.env.example`（若不存在则不新增变量，只确认无密钥）与 `docker-compose.yml`：新增 `DEVICE_ENDPOINT_ENC_KEY`、`MCP_SERVICE_TOKEN`、`STUDIO_SERVICE_TOKEN`、`BINDING_POLL_INTERVAL_MS`、`LEGACY_OWNER_USERNAME`、`STUDIO_BACKEND_JWT_SECRET`、`LEGACY_PASSPHRASE_LOGIN`、`ENRICHMENT_QUOTA_DAILY`、`QUOTA_TIMEZONE`、`PENDING_ENTRY_TTL_HOURS`；敏感变量留空或占位；四个服务与健康检查依赖关系不变
     - _Requirements: 17.1, 17.5_
 
-  - [~] 13.2 扩展 CI 与密钥边界检查
+  - [x] 13.2 扩展 CI 与密钥边界检查
     - 修改 `scripts/check-secret-boundary.mjs`（新增密钥变量名，确认 Frontend 与 Backend 源码、`.env.example`、构建产物中 Write_Token 与 LLM_Key 出现次数为 0）与 `scripts/check-emotion-consistency.mjs`（增加 `quota-rules.ts` 与 `enrichment-rules.ts` 两份镜像文件的内容比对）；新增 `.github/workflows/consistency.yml` 运行两个脚本
     - _Requirements: 12.10, 17.4_
 
-  - [~] 13.3 更新 README
+  - [x] 13.3 更新 README
     - 修改 `README.md`：多用户部署步骤、邀请码注册、设备接入点绑定与更换解除、无设备用户的使用方式、接入点令牌只能经 HTTPS 提交、Best_Effort_Trigger 的局限（可能漏触发或误触发，没有固定词必触发机制）、浏览器语音识别的支持度与准确率因浏览器和语言而异且未验证
     - _Requirements: 8.9, 17.6, 18.12_
 
-  - [~] 13.4 编写上线顺序与回滚文档
+  - [x] 13.4 编写上线顺序与回滚文档
     - 新增 `docs/multi-user-rollout.md`：顺序为备份数据库；部署新版 Backend 并运行 `setup-access.js --phase=grant`；创建 Legacy_Owner；运行迁移脚本（先不带 `--confirm` 核对数量，再带 `--confirm`）；确认无主记录为 0；运行 `setup-access.js --phase=revoke-public`；开放邀请码注册；开启 `LEGACY_PASSPHRASE_LOGIN` 的过渡期说明
     - 写明每一步的检查点与回滚办法：数据库备份恢复、重新授予 Public 读权限的命令、关闭注册、迁移脚本可重复执行
     - _Requirements: 6.6, 6.7, 6.8, 17.6_
 
-- [ ] 14. 同步既有 spec 文档（只改文档）
-  - [~] 14.1 同步 `dream-story-and-agent`
+- [x] 14. 同步既有 spec 文档（只改文档）
+  - [x] 14.1 同步 `dream-story-and-agent`
     - 修改 `.kiro/specs/dream-story-and-agent/requirements.md`（以及 `design.md` 中与 Owner_Session 相关的段落）：Introduction 与 Glossary 中 Owner、Visitor、Owner_Passphrase、Owner_Session 改为 User 与 User_Session；需求 1.3、1.4、1.5、1.10；需求 2 整体；需求 3.1、3.2、3.3、3.6、3.9；需求 4.6、4.7、4.9、4.13、4.15；需求 5、6、7、8；需求 9 的 9.2 至 9.6；需求 10.14；需求 12.4、12.9；需求 13.5、13.6、13.7；需求 14；需求 15；需求 16.1、16.3、16.4、16.5、16.6
     - _Requirements: 对既有 spec 的影响清单_
 
-  - [~] 14.2 同步 `dream-blog-platform`
+  - [x] 14.2 同步 `dream-blog-platform`
     - 修改 `.kiro/specs/dream-blog-platform/requirements.md` 与 `design.md`：需求 1.4；需求 2.2、2.4、2.5、2.8、2.10；需求 4.1、4.2、4.5；需求 6；需求 8.2、8.5；需求 9.6；需求 10 至 12（登录与按类型过滤）；需求 10.2、11.1；需求 14.8、15.3；design.md §1.3 中授予 Public 读权限的段落与 §2 中单 `MCP_ENDPOINT` 的段落标记为被本功能取代
     - _Requirements: 对既有 spec 的影响清单_
 
-  - [~] 14.3 核对 `dream-hut-ui-redesign`
+  - [x] 14.3 核对 `dream-hut-ui-redesign`
     - 修改 `.kiro/specs/dream-hut-ui-redesign/` 下的文档，仅追加待核对说明：导航、登录页与注册页、「记录」入口、小屋设置的设备区（含空状态与连接状态）、卡片与情绪展示（新增情绪与类型标识）；不改动其既有条款的原文
     - _Requirements: 对既有 spec 的影响清单_
 
-- [~] 15. 最终检查点
+- [x] 15. 最终检查点
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

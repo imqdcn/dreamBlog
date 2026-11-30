@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Dream } from '../types/dream';
+import { ENTRY_TYPE_META, type Dream } from '../types/dream';
 import { resolveEmotion } from '../utils/emotion';
 import { dreamExcerpt, formatDateTime, formatMonthDay } from '../utils/dream-format';
 
@@ -20,10 +20,14 @@ const keywords = computed(() => (props.dream.keywords ?? []).slice(0, 5));
       :style="{ background: `var(--emotion-${emotionKey})` }"
     />
     <div class="dc__meta">
+      <AppTag variant="neutral" size="sm">{{ ENTRY_TYPE_META[dream.entryType ?? 'dream'].label }}</AppTag>
       <span class="dc__pill-lg"><EmotionPill :emotion="dream.emotion" /></span>
       <span class="dc__pill-sm"><EmotionPill :emotion="dream.emotion" size="sm" /></span>
       <span class="dc__date dc__date--full">{{ formatDateTime(rawDate) }}</span>
       <span class="dc__date dc__date--short">{{ formatMonthDay(rawDate) }}</span>
+      <AppTag v-if="(dream.entryType ?? 'dream') === 'dream' && typeof dream.clarity === 'number'" variant="neutral" size="sm">
+        清晰度 {{ dream.clarity }}/5
+      </AppTag>
       <AppTag v-if="!dream.aiProcessed" variant="warning" size="sm">未加工</AppTag>
     </div>
     <div class="dc__title">{{ dream.title || '未命名的梦' }}</div>

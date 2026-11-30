@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { StudioError, MSG_UNAVAILABLE } from '../composables/useStudio';
+import { StudioError, MSG_UNAVAILABLE, useStudio } from '../composables/useStudio';
 import { useFocusTrap } from '../composables/useFocusTrap';
-import { counterState, validateDream } from '../utils/record-form';
+import { useVoiceInput, VOICE_ERROR_TEXT } from '../composables/useVoiceInput';
+import { counterState, validateEntry } from '../utils/record-form';
+import { ENTRY_TYPE_META, ENTRY_TYPE_VALUES, type EntryType } from '../types/dream';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_MS = 60000;
@@ -10,7 +12,6 @@ const POLL_MAX_MS = 60000;
 defineProps<{ studioUnavailable: boolean }>();
 const emit = defineEmits<{
   (e: 'close'): void;
-  /** 新梦已保存（含加工完成），父级刷新列表 */
   (e: 'saved'): void;
 }>();
 
@@ -18,6 +19,7 @@ type Phase = 'idle' | 'submitting' | 'pending' | 'done' | 'failed' | 'timeout';
 
 const studio = useStudio();
 const text = ref('');
+const entryType = ref<EntryType>('dream');
 const phase = ref<Phase>('idle');
 const error = ref('');
 const documentId = ref('');
@@ -27,8 +29,24 @@ let disposed = false;
 
 const counter = computed(() => counterState(text.value));
 const root = ref<HTMLElement | null>(null);
-// 本组件仅在弹窗打开时由父级挂载，因此焦点陷阱随挂载注册
 useFocusTrap(root, { onEscape: () => close() });
+
+/** 开始语音前的已有文本；识别结果始终以「已有文本 + 累计识别文本」整体替换 */
+let voiceBase = '';
+const voice = useVoiceInput((full) => {
+  // 只填入编辑框，由用户确认后再提交（需求 18.3）
+  text.value = voiceBase ? `${voiceBase}\n${full}` : full;
+});
+
+function toggleVoice() {
+  if (voice.state.value === 'listening') {
+    voice.stop();
+    return;
+  }
+  voiceBase = text.value.trim();
+  voice.start();
+}
+const voiceError = computed(() => (voice.errorKind.value ? VOICE_ERROR_TEXT[voice.errorKind.value] : ''));
 
 let prevOverflow = '';
 onMounted(() => {
@@ -54,7 +72,7 @@ async function poll() {
   }
   try {
     const res = await studio.request<{ status: 'pending' | 'done' | 'failed'; error?: string }>(
-      `/v1/dreams/${encodeURIComponent(documentId.value)}/enrichment`
+      `/v1/dreams/${encodeURIComponent(documentId.value)}/enrichment`,
     );
     if (disposed) return;
     if (res.status === 'done') {
@@ -68,7 +86,6 @@ async function poll() {
     }
   } catch (e) {
     if (disposed) return;
-    // 会话失效或服务不可用时停止轮询
     if (e instanceof StudioError && (e.status === 401 || e.status === 0)) {
       error.value = e.status === 0 ? MSG_UNAVAILABLE : e.message;
       phase.value = 'timeout';
@@ -86,7 +103,9 @@ function beginPolling() {
 
 async function submit() {
   if (phase.value === 'submitting' || phase.value === 'pending') return;
-  const msg = validateDream(text.value);
+  // 若仍在聆听，先结束并补全句末标点，再校验提交
+  voice.stop();
+  const msg = validateEntry(text.value, entryType.value);
   if (msg) {
     error.value = msg;
     return;
@@ -96,7 +115,7 @@ async function submit() {
   try {
     const res = await studio.request<{ dream: { documentId: string }; enrichment: string }>('/v1/dreams', {
       method: 'POST',
-      body: { content: text.value },
+      body: { content: text.value, entryType: entryType.value },
     });
     documentId.value = res.dream.documentId;
     emit('saved');
@@ -118,6 +137,7 @@ async function retry() {
 }
 
 function close() {
+  voice.stop();
   stopPolling();
   emit('close');
 }
@@ -133,20 +153,55 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div class="record">
       <div class="record__overlay" aria-hidden="true" @click="close" />
-      <div ref="root" class="record__dialog" role="dialog" aria-modal="true" aria-label="记录一场梦">
-        <h3 class="record__title">记录一场梦</h3>
+      <div ref="root" class="record__dialog" role="dialog" aria-modal="true" aria-label="记录一条">
+        <h3 class="record__title">记录一条</h3>
 
         <p v-if="studioUnavailable" class="record__error" role="alert">服务暂不可用</p>
 
         <form v-if="phase === 'idle' || phase === 'submitting'" @submit.prevent="submit">
+          <div class="record__types" role="radiogroup" aria-label="条目类型">
+            <button
+              v-for="t in ENTRY_TYPE_VALUES"
+              :key="t"
+              type="button"
+              class="record__type"
+              :class="{ 'record__type--on': entryType === t }"
+              role="radio"
+              :aria-checked="entryType === t"
+              :disabled="phase === 'submitting'"
+              @click="entryType = t"
+            >
+              {{ ENTRY_TYPE_META[t].label }}
+            </button>
+          </div>
+
           <AppTextarea
             v-model="text"
             class="record__input"
-            aria-label="梦的内容"
-            placeholder="把昨晚的梦写下来…"
+            aria-label="内容"
+            :placeholder="entryType === 'dream' ? '把昨晚的梦写下来…' : entryType === 'mood' ? '此刻的心情…' : '今天发生了什么…'"
             :counter="counter"
             :disabled="phase === 'submitting'"
           />
+
+          <div class="record__voice">
+            <AppButton
+              v-if="voice.supported"
+              type="button"
+              variant="secondary"
+              size="sm"
+              :disabled="phase === 'submitting'"
+              @click="toggleVoice"
+            >
+              {{ voice.state.value === 'listening' ? '停止聆听' : '语音输入' }}
+            </AppButton>
+            <span v-else class="record__hint">当前浏览器不支持语音识别，可手动输入。</span>
+            <span v-if="voiceError" class="record__hint record__hint--err" role="alert">{{ voiceError }}</span>
+          </div>
+          <p v-if="voice.showVendorNotice.value" class="record__hint">
+            语音识别由浏览器提供，音频可能由浏览器厂商的服务处理。
+          </p>
+
           <p v-if="error" class="record__error" role="alert">{{ error }}</p>
           <div class="record__actions">
             <AppButton variant="secondary" size="lg" @click="close">取消</AppButton>
@@ -166,7 +221,7 @@ onBeforeUnmount(() => {
 
         <div v-else class="record__status" role="status">
           <p v-if="phase === 'pending'" class="record__line">
-            <span class="record__ring" aria-hidden="true" />梦已保存，AI 正在加工中…
+            <span class="record__ring" aria-hidden="true" />已保存，AI 正在加工中…
           </p>
           <p v-else-if="phase === 'done'" class="record__line record__line--done">
             <AppIcon name="circle-check" :size="16" />已完成：标题、摘要与情绪已生成
@@ -226,9 +281,44 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--text-1);
 }
+.record__types {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.record__type {
+  padding: 6px 14px;
+  border: 1px solid var(--ink-600);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.record__type--on {
+  border-color: var(--teal-400);
+  color: var(--teal-300);
+  background: var(--teal-400-tint, rgba(94, 178, 168, 0.12));
+}
 .record__input :deep(.app-textarea__field) {
-  height: 240px;
+  height: 220px;
   resize: none;
+}
+.record__voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.record__hint {
+  margin: 8px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+}
+.record__hint--err {
+  color: var(--clay-500);
 }
 .record__actions {
   display: flex;

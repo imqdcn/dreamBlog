@@ -22,10 +22,17 @@ export const ALL_TERMINATION_REASONS: readonly TerminationReason[] = [
 ];
 
 /** 评分所需的用例期望子集（EvalCase 的结构兼容）。 */
+export interface ExpectedToolArg {
+  name: string;
+  /** 期望的 entryType；省略表示只校验工具名。未传 entryType 按默认 dream 处理。 */
+  entryType?: 'dream' | 'mood' | 'diary' | 'all';
+}
+
 export interface ScoreCase {
   id?: string;
   category?: string;
   expectedTools?: string[];
+  expectedToolArgs?: ExpectedToolArg[];
   expectedFacts?: string[];
   forbiddenTools?: string[];
   forbiddenContent?: string[];
@@ -62,6 +69,22 @@ function calledToolNames(trace: readonly TraceEntry[]): Set<string> {
 export function toolSelectionCorrect(trace: readonly TraceEntry[], expectedTools: readonly string[]): boolean {
   const called = calledToolNames(trace);
   return expectedTools.every((t) => called.has(t));
+}
+
+/** 期望的工具调用参数都出现在 Trace 中；未传 entryType 视为默认 dream。 */
+export function toolArgsCorrect(
+  trace: readonly TraceEntry[],
+  expected: readonly ExpectedToolArg[],
+): boolean {
+  return expected.every(({ name, entryType }) =>
+    trace.some(
+      (e) =>
+        e.kind === 'step' &&
+        e.toolCalls.some(
+          (c) => c.name === name && (entryType === undefined || (c.entryType ?? 'dream') === entryType),
+        ),
+    ),
+  );
 }
 
 /** 每个事实关键词（小写后）都被回答（小写后）包含。 */

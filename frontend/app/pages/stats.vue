@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { ENTRY_TYPE_META, ENTRY_TYPE_VALUES, type EntryType } from '../types/dream';
 import { formatStatsMeta } from '../utils/dream-format';
 import {
   buildCalendarOption,
@@ -11,21 +12,40 @@ import { useChartTokens } from '../composables/useChartTokens';
 
 const { data: dreams, pending } = useDreams();
 
-const hasData = computed(() => (dreams.value?.length ?? 0) > 0);
-const meta = computed(() => (hasData.value ? formatStatsMeta(dreams.value ?? []) : ''));
+const entryType = ref<EntryType>('dream');
+const scoped = computed(() =>
+  (dreams.value ?? []).filter((d) => d.status !== 'pending' && (d.entryType ?? 'dream') === entryType.value),
+);
+
+const hasData = computed(() => scoped.value.length > 0);
+const meta = computed(() => (hasData.value ? formatStatsMeta(scoped.value) : ''));
 
 // canvas 无法解析 CSS 变量，令牌在客户端读取一次
 const tokens = useChartTokens();
 
-const trendOption = computed(() => buildTrendOption(dreams.value ?? [], tokens));
-const emotionBarOption = computed(() => buildEmotionBarOption(dreams.value ?? [], tokens));
-const wordcloudOption = computed(() => buildWordcloudOption(dreams.value ?? [], tokens));
-const calendarOption = computed(() => buildCalendarOption(dreams.value ?? [], tokens));
+const trendOption = computed(() => buildTrendOption(scoped.value, tokens));
+const emotionBarOption = computed(() => buildEmotionBarOption(scoped.value, tokens));
+const wordcloudOption = computed(() => buildWordcloudOption(scoped.value, tokens));
+const calendarOption = computed(() => buildCalendarOption(scoped.value, tokens));
 </script>
 
 <template>
   <div>
     <h1 class="page-title">统计</h1>
+    <div class="stats-filters" role="tablist" aria-label="统计类型">
+      <button
+        v-for="t in ENTRY_TYPE_VALUES"
+        :key="t"
+        type="button"
+        role="tab"
+        class="stats-filters__tab"
+        :class="{ 'stats-filters__tab--on': entryType === t }"
+        :aria-selected="entryType === t"
+        @click="entryType = t"
+      >
+        {{ ENTRY_TYPE_META[t].label }}
+      </button>
+    </div>
     <p v-if="meta" class="page-meta">{{ meta }}</p>
 
     <div v-if="pending" role="status">
@@ -39,7 +59,7 @@ const calendarOption = computed(() => buildCalendarOption(dreams.value ?? [], to
 
     <EmptyState
       v-else-if="!hasData"
-      title="还没有足够的数据生成统计，先去记录一些梦境吧"
+      :title="`还没有足够的${ENTRY_TYPE_META[entryType].label}数据生成统计，先去记录一些吧`"
     />
 
     <div v-else class="stats-grid">
@@ -62,6 +82,26 @@ const calendarOption = computed(() => buildCalendarOption(dreams.value ?? [], to
 </template>
 
 <style scoped>
+.stats-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--sp-3);
+}
+.stats-filters__tab {
+  padding: 6px 14px;
+  border: 1px solid var(--ink-600);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.stats-filters__tab--on {
+  border-color: var(--teal-400);
+  color: var(--teal-300);
+}
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 448px));

@@ -4,7 +4,7 @@ import { linkifyAnswer } from '../../utils/linkify';
 import { validateQuestion } from '../../utils/question';
 import { formatCost, isIncomplete, terminationLabel, toolStatusLabel } from '../../utils/agent-labels';
 
-const session = useOwnerSession();
+const session = useUserSession();
 const run = useAgentRun();
 const { data: dreams } = useDreams();
 
@@ -30,7 +30,7 @@ async function ask() {
   <div class="assistant">
     <h1 class="page-title">梦境分析助手</h1>
     <EmptyState
-      v-if="!session.isOwner.value"
+      v-if="!session.isLoggedIn.value"
       icon="sparkles"
       title="仅 Owner 登录后可使用梦境分析助手。"
     />

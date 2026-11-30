@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createOwnerSession, OWNER_SESSION_KEY, type StorageLike } from './useOwnerSession';
+import { createUserSession, USER_SESSION_KEY, type StorageLike } from './useUserSession';
 import { createStudioClient, StudioError } from './useStudio';
 
 function memStorage(): StorageLike & { map: Map<string, string> } {
@@ -12,27 +12,27 @@ function memStorage(): StorageLike & { map: Map<string, string> } {
   };
 }
 
-describe('useOwnerSession', () => {
+describe('useUserSession', () => {
   it('isOwner 过期读取时清除存储', () => {
     const storage = memStorage();
     let t = 1000;
-    const s = createOwnerSession({ storage, now: () => t });
+    const s = createUserSession({ storage, now: () => t });
     s.login({ token: 'a', expiresAt: 2000 });
-    expect(s.isOwner.value).toBe(true);
-    expect(storage.map.has(OWNER_SESSION_KEY)).toBe(true);
+    expect(s.isLoggedIn.value).toBe(true);
+    expect(storage.map.has(USER_SESSION_KEY)).toBe(true);
     t = 2000;
-    expect(s.isOwner.value).toBe(false);
-    expect(storage.map.has(OWNER_SESSION_KEY)).toBe(false);
+    expect(s.isLoggedIn.value).toBe(false);
+    expect(storage.map.has(USER_SESSION_KEY)).toBe(false);
   });
 
   it('启动时从存储恢复，logout 立即清除并回调', () => {
     const storage = memStorage();
-    storage.setItem(OWNER_SESSION_KEY, JSON.stringify({ token: 'x', expiresAt: 5000 }));
+    storage.setItem(USER_SESSION_KEY, JSON.stringify({ token: 'x', expiresAt: 5000 }));
     const onLogout = vi.fn();
-    const s = createOwnerSession({ storage, now: () => 1, onLogout });
-    expect(s.isOwner.value).toBe(true);
+    const s = createUserSession({ storage, now: () => 1, onLogout });
+    expect(s.isLoggedIn.value).toBe(true);
     s.logout();
-    expect(s.isOwner.value).toBe(false);
+    expect(s.isLoggedIn.value).toBe(false);
     expect(storage.map.size).toBe(0);
     expect(onLogout).toHaveBeenCalled();
   });
@@ -40,7 +40,7 @@ describe('useOwnerSession', () => {
 
 describe('useStudio', () => {
   const mk = (fetchImpl: typeof fetch, timeoutMs = 5000) => {
-    const session = createOwnerSession({ storage: memStorage(), now: () => 0 });
+    const session = createUserSession({ storage: memStorage(), now: () => 0 });
     session.login({ token: 'tok', expiresAt: 10_000 });
     const client = createStudioClient({ baseUrl: 'http://s/', session, fetch: fetchImpl, timeoutMs });
     return { session, client };
@@ -59,7 +59,7 @@ describe('useStudio', () => {
     const f = async () => new Response('{"error":{"code":"unauthorized","message":"x"}}', { status: 401 });
     const { client, session } = mk(f as any);
     await expect(client.request('/dreams')).rejects.toMatchObject({ status: 401, code: 'unauthorized' });
-    expect(session.isOwner.value).toBe(false);
+    expect(session.isLoggedIn.value).toBe(false);
     expect(client.notice.value).toContain('登录已失效');
   });
 

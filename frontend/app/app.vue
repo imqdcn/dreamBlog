@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { useOwnerSession } from '~/composables/useOwnerSession';
+import { useUserSession } from '~/composables/useUserSession';
 import { useStudio } from '~/composables/useStudio';
-const session = useOwnerSession();
+const session = useUserSession();
 const studio = useStudio();
 const route = useRoute();
 // isOwner 驱动 Owner 区条目；服务端渲染时无 localStorage，恒为只读视图
-const isOwner = computed(() => session.isOwner.value);
+const isOwner = computed(() => session.isLoggedIn.value);
 const notice = computed(() => studio.notice.value);
 // 主内容宽度由 route.meta.width 决定，默认 list
 const width = computed(() => route.meta.width ?? 'list');
 const topOpen = ref(false);
 const bottomOpen = ref(false);
+// 未登录时只呈现登录/注册页，不渲染导航外壳（需求 16.5）
+const isAuthPage = computed(() => ['/login', '/register'].includes(route.path));
+const showChrome = computed(() => !isAuthPage.value && isOwner.value);
 function exitHut() {
   topOpen.value = false;
   bottomOpen.value = false;
@@ -20,17 +23,17 @@ function exitHut() {
 <template>
   <div class="layout">
     <AtmosphereLayer />
-    <div class="layout__sidebar"><AppSidebar :is-owner="isOwner" @logout="exitHut" /></div>
-    <div class="layout__topbar"><MobileTopBar :menu-expanded="topOpen" @menu="topOpen = true" /></div>
+    <div v-if="showChrome" class="layout__sidebar"><AppSidebar :is-owner="isOwner" @logout="exitHut" /></div>
+    <div v-if="showChrome" class="layout__topbar"><MobileTopBar :menu-expanded="topOpen" @menu="topOpen = true" /></div>
     <main class="layout__main">
       <div :class="['page', `page--${width}`]">
         <NoticeBar v-if="notice" class="layout__notice" :message="notice" />
         <NuxtPage />
       </div>
     </main>
-    <div class="layout__tabbar"><BottomTab :is-owner="isOwner" @more="bottomOpen = true" /></div>
-    <MobileNavSheet placement="top" :open="topOpen" :is-owner="isOwner" @close="topOpen = false" @logout="exitHut" />
-    <MobileNavSheet placement="bottom" :open="bottomOpen" :is-owner="isOwner" @close="bottomOpen = false" @logout="exitHut" />
+    <div v-if="showChrome" class="layout__tabbar"><BottomTab :is-owner="isOwner" @more="bottomOpen = true" /></div>
+    <MobileNavSheet v-if="showChrome" placement="top" :open="topOpen" :is-owner="isOwner" @close="topOpen = false" @logout="exitHut" />
+    <MobileNavSheet v-if="showChrome" placement="bottom" :open="bottomOpen" :is-owner="isOwner" @close="bottomOpen = false" @logout="exitHut" />
   </div>
 </template>
 <style scoped>

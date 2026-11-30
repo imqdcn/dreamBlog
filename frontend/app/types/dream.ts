@@ -8,7 +8,24 @@ export type DreamEmotion =
   | 'anxious'
   | 'fearful'
   | 'sad'
-  | 'bizarre';
+  | 'bizarre'
+  | 'angry'
+  | 'tired'
+  | 'excited';
+
+/** 条目类型（与 backend dream.entryType 对齐） */
+export type EntryType = 'dream' | 'mood' | 'diary';
+
+/** 确认状态（pending 只在「待确认」区展示） */
+export type EntryStatus = 'pending' | 'confirmed';
+
+export const ENTRY_TYPE_META: Record<EntryType, { label: string; short: string }> = {
+  dream: { label: '梦境', short: '梦' },
+  mood: { label: '心情', short: '心情' },
+  diary: { label: '日记', short: '日记' },
+};
+
+export const ENTRY_TYPE_VALUES: readonly EntryType[] = ['dream', 'mood', 'diary'];
 
 /** 前端使用的梦境记录（已从 Strapi 响应结构扁平化） */
 export interface Dream {
@@ -27,6 +44,9 @@ export interface Dream {
   createdAt?: string;
   isFavorite?: boolean;
   tags?: string[];
+  entryType?: EntryType;
+  status?: EntryStatus;
+  enrichmentError?: string;
 }
 
 export type StoryStyle = 'gentle_fairytale' | 'mystery' | 'sci_fi' | 'poetic';
@@ -125,6 +145,9 @@ export const EMOTION_META: Record<DreamEmotion, { label: string; color: string; 
   fearful: { label: '恐惧', color: 'var(--emotion-fearful)', emoji: '😨' },
   sad: { label: '悲伤', color: 'var(--emotion-sad)', emoji: '😢' },
   bizarre: { label: '离奇', color: 'var(--emotion-bizarre)', emoji: '🌀' },
+  angry: { label: '愤怒', color: 'var(--emotion-angry)', emoji: '😠' },
+  tired: { label: '疲惫', color: 'var(--emotion-tired)', emoji: '😴' },
+  excited: { label: '兴奋', color: 'var(--emotion-excited)', emoji: '🤩' },
 };
 
 const UNKNOWN_META = { label: '未知', color: 'var(--emotion-unknown)', emoji: '❔' };

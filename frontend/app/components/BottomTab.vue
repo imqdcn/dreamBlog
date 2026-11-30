@@ -18,7 +18,7 @@ function active(to?: string): boolean {
         v-if="t.key === 'record' && t.to"
         :to="t.to"
         class="tab tab--record"
-        aria-label="记录一场梦"
+        aria-label="记录"
       >
         <span class="tab__fab"><AppIcon :name="t.icon" :size="22" /></span>
         <span class="tab__label">{{ t.label }}</span>

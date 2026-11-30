@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { InFlightSet, dedupeKey, parseStoryOutput, validateStoryRequest } from './story-request.js';
 
-const yes = () => true;
+const yes = () => ({});
 
 describe('validateStoryRequest', () => {
   it('accepts a valid request', async () => {
@@ -22,8 +22,17 @@ describe('validateStoryRequest', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toContain(msg);
   });
+  it('rejects non-dream and non-confirmed sources', async () => {
+    const mood = await validateStoryRequest({ dreamIds: ['m'], style: 'poetic' }, () => ({ entryType: 'mood', status: 'confirmed' }));
+    expect(mood).toEqual({ ok: false, reason: 'only dream entries can be used as story source: m' });
+    const pending = await validateStoryRequest({ dreamIds: ['p'], style: 'poetic' }, () => ({ entryType: 'dream', status: 'pending' }));
+    expect(pending).toEqual({ ok: false, reason: 'story source must be confirmed: p' });
+    const legacy = await validateStoryRequest({ dreamIds: ['l'], style: 'poetic' }, () => ({}));
+    expect(legacy.ok).toBe(true);
+  });
+
   it('rejects missing dream', async () => {
-    const r = await validateStoryRequest({ dreamIds: ['a', 'b'], style: 'sci_fi' }, (id) => id === 'a');
+    const r = await validateStoryRequest({ dreamIds: ['a', 'b'], style: 'sci_fi' }, (id) => (id === 'a' ? {} : null));
     expect(r).toEqual({ ok: false, reason: 'dream not found: b' });
   });
 });

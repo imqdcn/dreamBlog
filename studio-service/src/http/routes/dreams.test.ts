@@ -7,23 +7,30 @@ import { registerDreamRoutes } from './dreams.js';
 
 const SECRET = 'secret-secret-secret';
 const now = 1_700_000_000_000;
+const OWNER = 'user-doc-1';
 const { token } = signBackendJwt(SECRET, 1, now);
 const auth = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
 
 function setup(opts: { updateFails?: boolean; llmFails?: boolean } = {}) {
   const store: Record<string, Record<string, unknown>> = {
-    d1: { id: 1, documentId: 'd1', rawContent: 'raw', tags: ['a'], aiProcessed: false },
+    d1: { id: 1, documentId: 'd1', rawContent: 'raw', tags: ['a'], aiProcessed: false, status: 'confirmed' },
+    d2: { id: 2, documentId: 'd2', rawContent: '待确认', tags: [], aiProcessed: false, status: 'pending' },
   };
   const strapi = {
-    getDream: vi.fn(async (id: string) => store[id] ?? null),
-    createDream: vi.fn(async (r: Record<string, unknown>) => {
-      store.new1 = { id: 2, documentId: 'new1', ...r };
+    getDream: vi.fn(async (owner: string, id: string) => (owner === OWNER ? store[id] ?? null : null)),
+    createDream: vi.fn(async (_owner: string, r: Record<string, unknown>) => {
+      store.new1 = { id: 3, documentId: 'new1', tags: [], aiProcessed: false, ...r };
       return store.new1;
     }),
-    updateDream: vi.fn(async (id: string, patch: Record<string, unknown>) => {
+    updateDream: vi.fn(async (_owner: string, id: string, patch: Record<string, unknown>) => {
       if (opts.updateFails) throw new StrapiError('boom', 500);
       Object.assign(store[id], patch);
       return store[id];
+    }),
+    deleteDream: vi.fn(async (_owner: string, id: string) => {
+      if (!store[id]) return false;
+      delete store[id];
+      return true;
     }),
   };
   const llm = {
@@ -73,12 +80,52 @@ describe('dreams routes', () => {
     const json = (await res.json()) as { enrichment: string };
     expect(json.enrichment).toBe('pending');
     expect(strapi.createDream).toHaveBeenCalledWith(
-      expect.objectContaining({ rawContent: ' 梦 ', source: 'web', aiProcessed: false, isFavorite: false, tags: [] }),
+      OWNER,
+      expect.objectContaining({ rawContent: ' 梦 ', source: 'web', entryType: 'dream', status: 'confirmed', aiProcessed: false, isFavorite: false, tags: [] }),
     );
     const queue = deps.extras!.enrichmentQueue as { drain(): Promise<void> };
     await queue.drain();
     const st = await req(app, 'GET', '/v1/dreams/new1/enrichment');
     expect(await st.json()).toEqual({ status: 'done' });
+  });
+
+  it('POST 按 entryType 创建 confirmed 条目，并校验情绪与类型联动', async () => {
+    const { app, strapi, deps } = setup();
+    const res = await req(app, 'POST', '/v1/dreams', { content: ' 今天 ', entryType: 'mood' });
+    expect(res.status).toBe(201);
+    expect(strapi.createDream).toHaveBeenCalledWith(
+      OWNER,
+      expect.objectContaining({ entryType: 'mood', status: 'confirmed', source: 'web' }),
+    );
+    await (deps.extras!.enrichmentQueue as { drain(): Promise<void> }).drain();
+
+    expect((await req(app, 'POST', '/v1/dreams', { content: 'x', entryType: 'story' })).status).toBe(400);
+    // bizarre 只属于 dream 集合
+    expect((await req(app, 'POST', '/v1/dreams', { content: 'x', entryType: 'mood', emotion: 'bizarre' })).status).toBe(400);
+    expect((await req(app, 'POST', '/v1/dreams', { content: 'x', entryType: 'dream', emotion: 'bizarre' })).status).toBe(201);
+  });
+
+  it('confirm：仅 pending 可确认，可纠正类型并入队', async () => {
+    const { app, strapi, deps } = setup();
+    expect((await req(app, 'POST', '/v1/dreams/d1/confirm')).status).toBe(409); // 已确认
+    expect((await req(app, 'POST', '/v1/dreams/nope/confirm')).status).toBe(404);
+
+    const res = await req(app, 'POST', '/v1/dreams/d2/confirm', { entryType: 'diary' });
+    expect(res.status).toBe(200);
+    expect(strapi.updateDream).toHaveBeenCalledWith(OWNER, 'd2', { status: 'confirmed', entryType: 'diary' });
+    await (deps.extras!.enrichmentQueue as { drain(): Promise<void> }).drain();
+    expect(await (await req(app, 'GET', '/v1/dreams/d2/enrichment')).json()).toEqual({ status: 'done' });
+    expect((await req(app, 'POST', '/v1/dreams/d2/confirm')).status).toBe(409);
+  });
+
+  it('DELETE 对 pending 与 confirmed 都生效', async () => {
+    const { app } = setup();
+    for (const id of ['d1', 'd2']) {
+      const res = await req(app, 'DELETE', `/v1/dreams/${id}`);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ deleted: true });
+    }
+    expect((await req(app, 'DELETE', '/v1/dreams/d1')).status).toBe(404);
   });
 
   it('enrich retry: 409 unless failed', async () => {

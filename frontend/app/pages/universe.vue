@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { ENTRY_TYPE_META, ENTRY_TYPE_VALUES, type EntryType } from '../types/dream';
 
 interface UniverseNode {
   documentId: string;
@@ -20,6 +21,7 @@ const SIZE = 600;
 const CENTER = SIZE / 2;
 const RADIUS = 240;
 
+const entryType = ref<EntryType>('dream');
 const nodes = ref<UniverseNode[]>([]);
 const edges = ref<UniverseEdge[]>([]);
 const loading = ref(true);
@@ -35,7 +37,7 @@ async function load() {
   selectedId.value = null;
   try {
     const res = await studio.request<{ nodes?: UniverseNode[]; edges?: UniverseEdge[] }>('/v1/universe', {
-      anonymous: true,
+      query: { entryType: entryType.value },
     });
     nodes.value = Array.isArray(res?.nodes) ? res.nodes : [];
     edges.value = Array.isArray(res?.edges) ? res.edges : [];
@@ -49,6 +51,7 @@ async function load() {
 }
 
 onMounted(load);
+watch(entryType, () => void load());
 
 /** 节点数据不足 2 条：展示空状态，且不渲染边 */
 const insufficient = computed(() => nodes.value.length < 2);
@@ -111,6 +114,20 @@ function shortTitle(t: string): string {
 <template>
   <div>
     <h2 class="page-title">梦境宇宙</h2>
+    <div class="uni-filters" role="tablist" aria-label="宇宙类型">
+      <button
+        v-for="t in ENTRY_TYPE_VALUES"
+        :key="t"
+        type="button"
+        role="tab"
+        class="uni-filters__tab"
+        :class="{ 'uni-filters__tab--on': entryType === t }"
+        :aria-selected="entryType === t"
+        @click="entryType = t"
+      >
+        {{ ENTRY_TYPE_META[t].label }}
+      </button>
+    </div>
 
     <div v-if="loading" class="uni-loading">
       <p class="page-meta">正在加载梦境宇宙…</p>
@@ -128,7 +145,7 @@ function shortTitle(t: string): string {
 
     <EmptyState
       v-else-if="insufficient"
-      title="梦境还不够多，至少记录 2 场梦后，才能看到它们之间的联系"
+      :title="`${ENTRY_TYPE_META[entryType].label}还不够多，至少记录 2 条后，才能看到它们之间的联系`"
     />
 
     <template v-else>
@@ -181,7 +198,7 @@ function shortTitle(t: string): string {
         </svg>
       </div>
 
-      <p v-if="drawableEdges.length === 0" class="page-meta uni-note">这些梦之间暂时还没有明显的联系。</p>
+      <p v-if="drawableEdges.length === 0" class="page-meta uni-note">这些记录之间暂时还没有明显的联系。</p>
 
       <div v-if="selected" class="surface uni-selected">
         <div class="uni-selected__title">{{ selected.title || '未命名的梦' }}</div>
@@ -197,6 +214,26 @@ function shortTitle(t: string): string {
 </template>
 
 <style scoped>
+.uni-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--sp-3);
+}
+.uni-filters__tab {
+  padding: 6px 14px;
+  border: 1px solid var(--ink-600);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.uni-filters__tab--on {
+  border-color: var(--teal-400);
+  color: var(--teal-300);
+}
 .uni-loading {
   display: flex;
   flex-direction: column;

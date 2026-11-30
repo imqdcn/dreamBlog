@@ -15,9 +15,12 @@ export interface KeywordStat {
   count: number;
 }
 
-type TrendInput = Pick<DreamRecord, 'createdAt' | 'emotion' | 'emotionScore'> & {
+type TrendInput = Pick<DreamRecord, 'createdAt' | 'emotion' | 'emotionScore' | 'status'> & {
   dreamedAt?: string | null;
 };
+
+/** pending 记录不进入任何统计（需求 15.13）；缺省 status 视为 confirmed */
+const isVisible = (d: Pick<DreamRecord, 'status'>): boolean => d.status !== 'pending';
 
 function bucketStart(dateKey: string, g: Granularity): string {
   if (g === 'week') return weekStart(dateKey);
@@ -34,6 +37,7 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function emotionTrend(dreams: readonly TrendInput[], granularity: Granularity, tz: string): TrendPoint[] {
   const buckets = new Map<string, { count: number; sum: number; scored: number; emotions: Map<string, number> }>();
   for (const d of dreams) {
+    if (!isVisible(d)) continue;
     const key = dreamDateKey(d, tz);
     if (!key) continue;
     const start = bucketStart(key, granularity);
@@ -69,9 +73,13 @@ export function emotionTrend(dreams: readonly TrendInput[], granularity: Granula
 }
 
 /** 关键词统计：trim 后计数，过滤空串；次数降序、同次数字典序升序 */
-export function keywordStats(dreams: readonly Pick<DreamRecord, 'keywords'>[], limit?: number): KeywordStat[] {
+export function keywordStats(
+  dreams: readonly Pick<DreamRecord, 'keywords' | 'status'>[],
+  limit?: number,
+): KeywordStat[] {
   const counts = new Map<string, number>();
   for (const d of dreams) {
+    if (!isVisible(d)) continue;
     for (const raw of d.keywords ?? []) {
       if (typeof raw !== 'string') continue;
       const k = raw.trim();

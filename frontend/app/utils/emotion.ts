@@ -7,6 +7,9 @@ export const EMOTION_KEYS = [
   'fearful',
   'sad',
   'bizarre',
+  'angry',
+  'tired',
+  'excited',
   'unknown',
 ] as const;
 

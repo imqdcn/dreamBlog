@@ -20,10 +20,11 @@ interface NewStory {
 const route = useRoute();
 const router = useRouter();
 const { data: dreams, pending, error, refresh } = useDreams();
-const session = useOwnerSession();
+const { data: pendingDreams, refresh: refreshPending } = usePendingDreams();
+const session = useUserSession();
 const studio = useStudio();
 
-const isOwner = computed(() => session.isOwner.value);
+const isOwner = computed(() => session.isLoggedIn.value);
 const studioUnavailable = computed(() => studio.unavailable.value);
 
 const selection = ref<SelectionState>(initialSelection);
@@ -50,6 +51,10 @@ function onCreated(story: NewStory) {
 
 function openRecord() {
   showRecord.value = true;
+}
+
+async function onPendingChanged() {
+  await Promise.all([refresh(), refreshPending()]);
 }
 
 function closeRecord() {
@@ -84,10 +89,12 @@ onMounted(() => {
     <div class="head">
       <h2 class="page-title">梦境手记</h2>
       <template v-if="isOwner">
-        <AppButton variant="primary" :disabled="studioUnavailable" @click="openRecord">记录一场梦</AppButton>
+        <AppButton variant="primary" :disabled="studioUnavailable" @click="openRecord">记录</AppButton>
         <span v-if="studioUnavailable" class="hint">服务暂不可用</span>
       </template>
     </div>
+
+    <PendingEntriesPanel v-if="(pendingDreams?.length ?? 0) > 0" :dreams="pendingDreams ?? []" @changed="onPendingChanged" />
 
     <StoryComposer
       v-if="isOwner"
@@ -133,10 +140,11 @@ onMounted(() => {
         :checkbox-disabled="isCheckboxDisabled(selection, keyOf(d))"
         :studio-unavailable="studioUnavailable"
         @toggle-inspiration="(c: boolean) => toggle(keyOf(d), c)"
+        @deleted="refresh()"
       />
     </div>
 
-    <RecordDreamDialog
+    <RecordEntryDialog
       v-if="showRecord && isOwner"
       :studio-unavailable="studioUnavailable"
       @close="closeRecord"

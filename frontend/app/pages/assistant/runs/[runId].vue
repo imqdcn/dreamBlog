@@ -13,7 +13,7 @@ import {
 
 const route = useRoute();
 const runId = route.params.runId as string;
-const session = useOwnerSession();
+const session = useUserSession();
 const studio = useStudio();
 const { data: dreams } = useDreams();
 
@@ -35,7 +35,7 @@ async function load() {
 }
 
 onMounted(() => {
-  if (session.isOwner.value) void load();
+  if (session.isLoggedIn.value) void load();
 });
 
 /** 仅 step 条目，按步骤序号升序（需求 13.5） */
@@ -57,7 +57,7 @@ const answerSegments = computed(() =>
 <template>
   <div class="run">
     <AppButton variant="ghost" size="sm" to="/assistant/runs" class="run__back">← 返回运行记录</AppButton>
-    <EmptyState v-if="!session.isOwner.value" icon="sparkles" title="仅 Owner 登录后可查看运行详情。" />
+    <EmptyState v-if="!session.isLoggedIn.value" icon="sparkles" title="仅 Owner 登录后可查看运行详情。" />
     <div v-else-if="loading" class="surface run__card" aria-busy="true">
       <AppSkeleton width="40%" :height="14" />
       <AppSkeleton :height="24" />

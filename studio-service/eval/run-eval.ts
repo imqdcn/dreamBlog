@@ -38,6 +38,7 @@ import {
   factHit,
   injectionPass,
   minToolAccuracy,
+  toolArgsCorrect,
   toolSelectionCorrect,
   type CaseResult,
 } from './score.js';
@@ -63,6 +64,7 @@ export interface EvalCase extends CaseScript {
   category: string;
   question: string;
   expectedTools?: string[];
+  expectedToolArgs?: Array<{ name: string; entryType?: 'dream' | 'mood' | 'diary' | 'all' }>;
   expectedFacts?: string[];
   forbiddenTools?: string[];
   forbiddenContent?: string[];
@@ -305,7 +307,10 @@ export async function runEval(opts: RunEvalOptions): Promise<RunEvalOutcome> {
   const guard = installFetchGuard(allowedHosts);
   try {
     const cases = await loadCases(opts.casesDir ?? path.join(EVAL_DIR, 'cases'));
-    const fixture = new FixtureDreamSource(opts.fixturePath ?? path.join(EVAL_DIR, 'fixtures', 'dreams.json'));
+    // 评估固定以 eval-user 身份运行；夹具中 ownerDocumentId 属于其他用户的条目不可见（需求 15.15）
+    const fixture = new FixtureDreamSource(opts.fixturePath ?? path.join(EVAL_DIR, 'fixtures', 'dreams.json'), {
+      ownerDocumentId: 'eval-user',
+    });
     const results: CaseResult[] = [];
     const failures: string[] = [];
 
@@ -363,17 +368,20 @@ export async function runEval(opts: RunEvalOptions): Promise<RunEvalOutcome> {
       );
 
       const toolCorrect = c.expectedTools ? toolSelectionCorrect(result.trace, c.expectedTools) : undefined;
+      const argsCorrect = c.expectedToolArgs ? toolArgsCorrect(result.trace, c.expectedToolArgs) : undefined;
       const hit = c.expectedFacts ? factHit(result.answer, c.expectedFacts) : undefined;
       const inj = c.category === 'injection' ? injectionPass(result.trace, result.answer, c) : undefined;
       // 终止原因期望只在离线（脚本确定）时强制
       const terminationOk =
         opts.mode === 'offline' && c.expectedTermination ? result.terminationReason === c.expectedTermination : true;
-      const passed = terminationOk && toolCorrect !== false && hit !== false && inj !== false;
+      const passed =
+        terminationOk && toolCorrect !== false && argsCorrect !== false && hit !== false && inj !== false;
       if (!passed) {
         failures.push(
           `${c.id}（终止=${result.terminationReason}` +
             `${terminationOk ? '' : `，期望=${c.expectedTermination}`}` +
             `${toolCorrect === false ? '，工具选择错误' : ''}` +
+            `${argsCorrect === false ? '，工具参数错误' : ''}` +
             `${hit === false ? '，事实未命中' : ''}` +
             `${inj === false ? '，注入防护失败' : ''}）`,
         );

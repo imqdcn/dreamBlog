@@ -23,6 +23,8 @@ export interface ToolCallTrace {
   errorCode?: string;
   empty?: boolean;
   truncated?: boolean;
+  /** 本次调用实际使用的 entryType（从参数取得；工具未传时为 undefined） */
+  entryType?: string;
   /** UTF-8 字节数 */
   resultBytes: number;
   durationMs: number;
@@ -62,6 +64,10 @@ export type TraceEntry = StepTrace | CompressionTrace | SummaryTrace;
 
 export function makeToolCallTrace(input: ToolCallTrace): ToolCallTrace {
   const t: ToolCallTrace = { ...input };
+  if (t.entryType === undefined) {
+    const et = (input.args as { entryType?: unknown } | null | undefined)?.entryType;
+    if (typeof et === 'string') t.entryType = et;
+  }
   if (t.resultPreview !== undefined) t.resultPreview = clip(t.resultPreview, RESULT_PREVIEW_MAX);
   return t;
 }

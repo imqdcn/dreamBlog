@@ -1,14 +1,19 @@
 <script setup lang="ts">
 definePageMeta({ width: 'prose' });
 import { formatDateTime } from '../../utils/dream-format';
+import { ENTRY_TYPE_META } from '../../types/dream';
 
 const route = useRoute();
 const config = useRuntimeConfig();
+const session = useUserSession();
 const baseUrl = config.public.strapiUrl as string;
 const id = route.params.id as string;
 
 const { data: dream, pending, error } = await useAsyncData(`dream-${id}`, () =>
-  fetchDream(baseUrl, id)
+  fetchDream(baseUrl, id, {
+    token: session.token.value,
+    onUnauthorized: () => session.sessionExpired(),
+  })
 );
 </script>
 
@@ -26,15 +31,20 @@ const { data: dream, pending, error } = await useAsyncData(`dream-${id}`, () =>
       <AppSkeleton height="96px" />
     </div>
 
-    <ErrorBlock v-else-if="error || !dream" variant="block" title="未找到这条梦境。" />
+    <ErrorBlock v-else-if="error || !dream" variant="block" title="未找到这条记录。" />
 
     <article v-else class="dream-detail__body">
       <h1 class="dream-detail__title">{{ dream.title || '未命名的梦' }}</h1>
 
       <div class="dream-detail__meta">
+        <AppTag variant="neutral" size="sm">{{ ENTRY_TYPE_META[dream.entryType ?? 'dream'].label }}</AppTag>
         <EmotionPill :emotion="dream.emotion" />
         <span class="dream-detail__date">{{ formatDateTime(dream.dreamedAt || dream.createdAt) }}</span>
-        <AppTag v-if="typeof dream.clarity === 'number'" variant="neutral" size="sm">
+        <AppTag
+          v-if="(dream.entryType ?? 'dream') === 'dream' && typeof dream.clarity === 'number'"
+          variant="neutral"
+          size="sm"
+        >
           清晰度 {{ dream.clarity }}/5
         </AppTag>
       </div>

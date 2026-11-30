@@ -21,7 +21,7 @@ const isActive = (to: string) => isNavActive(to, route.path);
 
       <NuxtLink v-if="model.showRecord" :to="RECORD_LINK" class="app-sidebar__record">
         <AppIcon name="plus" :size="18" />
-        <span>记录一场梦</span>
+        <span>记录</span>
       </NuxtLink>
 
       <section v-for="g in model.groups" :key="g.group" class="app-sidebar__group">

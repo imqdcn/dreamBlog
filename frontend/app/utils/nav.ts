@@ -10,7 +10,7 @@ export interface NavItem {
   ownerOnly: boolean;
 }
 
-/** 「记录一场梦」沿用现有跳转，由 /journal 的 ?record=1 监听器打开弹窗 */
+/** 「记录」沿用现有跳转，由 /journal 的 ?record=1 监听器打开弹窗 */
 export const RECORD_LINK = '/journal?record=1';
 
 /** 需求 2.5 的 10 项，按展示顺序 */
@@ -20,7 +20,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/universe', label: '梦境宇宙', icon: 'compass', group: 'browse', ownerOnly: false },
   { to: '/archive', label: '存档冒险', icon: 'swords', group: 'browse', ownerOnly: false },
   { to: '/stats', label: '统计', icon: 'chart-line', group: 'browse', ownerOnly: false },
-  { to: '/journal', label: '梦境手记', icon: 'file-text', group: 'create', ownerOnly: false },
+  { to: '/journal', label: '记录', icon: 'file-text', group: 'create', ownerOnly: false },
   { to: '/stories', label: '梦的另一种可能', icon: 'book-open', group: 'create', ownerOnly: false },
   { to: '/favorites', label: '珍藏的梦', icon: 'heart', group: 'create', ownerOnly: false },
   { to: '/assistant', label: '梦境分析助手', icon: 'bot', group: 'manage', ownerOnly: true },

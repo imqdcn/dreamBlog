@@ -1,6 +1,6 @@
 import { getCurrentScope, onScopeDispose, ref } from 'vue';
 import { StudioError, MSG_SESSION_EXPIRED, MSG_UNAVAILABLE, useStudio, type StudioClient } from './useStudio';
-import { useOwnerSession, type OwnerSession } from './useOwnerSession';
+import { useUserSession, type UserSession } from './useUserSession';
 
 export const AGENT_POLL_INTERVAL_MS = 500;
 export const AGENT_CANCEL_TIMEOUT_MS = 10000;
@@ -36,7 +36,7 @@ export interface ProgressSnapshot {
 
 export interface AgentRunDeps {
   studio: Pick<StudioClient, 'request'>;
-  session: Pick<OwnerSession, 'current' | 'clear'>;
+  session: Pick<UserSession, 'current' | 'clear'>;
   pollIntervalMs?: number;
   cancelTimeoutMs?: number;
   setTimeout?: typeof setTimeout;
@@ -174,7 +174,7 @@ export type AgentRun = ReturnType<typeof createAgentRun>;
 
 /** Nuxt composable：每个调用方独立的 Agent 运行状态，共享 Studio 客户端与会话 */
 export function useAgentRun(): AgentRun {
-  const run = createAgentRun({ studio: useStudio(), session: useOwnerSession() });
+  const run = createAgentRun({ studio: useStudio(), session: useUserSession() });
   if (getCurrentScope()) onScopeDispose(run.dispose);
   return run;
 }

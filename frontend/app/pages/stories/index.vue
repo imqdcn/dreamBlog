@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { excerpt } from '../../utils/excerpt';
 
 const { data, pending, refresh } = useStories();
-const session = useOwnerSession();
+const session = useUserSession();
 const studio = useStudio();
 
 const stories = computed(() => data.value?.items ?? []);
@@ -76,7 +76,7 @@ async function remove(s: { documentId?: string; id: number }) {
             <div class="story-card__summary">{{ excerpt(s.content ?? '') }}</div>
             <div class="story-card__meta">来源 {{ s.sourceDreams.length }} 场梦</div>
           </NuxtLink>
-          <div v-if="session.isOwner.value" class="story-card__actions">
+          <div v-if="session.isLoggedIn.value" class="story-card__actions">
             <AppButton
               variant="danger"
               size="sm"

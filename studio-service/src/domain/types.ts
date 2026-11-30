@@ -35,7 +35,12 @@ export interface DreamRecord {
 
 /** 相似度、星图等只依赖的最小字段集合 */
 export type DreamLike = Pick<DreamRecord, 'documentId' | 'keywords' | 'tags'> &
-  Partial<Pick<DreamRecord, 'title' | 'summary' | 'rawContent' | 'emotion' | 'dreamedAt' | 'createdAt'>>;
+  Partial<
+    Pick<
+      DreamRecord,
+      'title' | 'summary' | 'rawContent' | 'emotion' | 'dreamedAt' | 'createdAt' | 'entryType' | 'status'
+    >
+  >;
 
 export type StoryStyle = 'gentle_fairytale' | 'mystery' | 'sci_fi' | 'poetic';
 

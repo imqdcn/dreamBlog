@@ -10,23 +10,29 @@ const now = 1_700_000_000_000;
 const { token } = signBackendJwt(SECRET, 1, now);
 const auth = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
 
+const OWNER = 'user-doc-1';
+
 const dreamEntity = (id: string, tags: string[], title = `T-${id}`) => ({
   id: 1,
   documentId: id,
   rawContent: `raw ${id}`,
   title,
   tags,
+  entryType: 'dream',
+  status: 'confirmed',
 });
 
 function setup(opts: { llmContent?: string; llmGate?: Promise<void>; createStory?: () => Promise<unknown>; deleteStory?: () => Promise<boolean> } = {}) {
-  const dreams: Record<string, ReturnType<typeof dreamEntity>> = {
+  const dreams: Record<string, Record<string, unknown>> = {
     a: dreamEntity('a', ['x', 'y']),
     b: dreamEntity('b', ['y', 'z']),
+    m: { ...dreamEntity('m', []), entryType: 'mood' },
+    p: { ...dreamEntity('p', []), status: 'pending' },
   };
   const strapi = {
-    getDream: vi.fn(async (id: string) => dreams[id] ?? null),
-    createStory: vi.fn(opts.createStory ?? (async (s: unknown) => ({ id: 1, documentId: 's1', ...(s as object) }))),
-    deleteStory: vi.fn(opts.deleteStory ?? (async () => true)),
+    getDream: vi.fn(async (owner: string, id: string) => (owner === OWNER ? dreams[id] ?? null : null)),
+    createStory: vi.fn(opts.createStory ?? (async (_owner: string, s: unknown) => ({ id: 1, documentId: 's1', ...(s as object) }))),
+    deleteStory: vi.fn(opts.deleteStory ?? (async (_owner: string, _id: string) => true)),
   };
   const llm = {
     chat: vi.fn(async () => {
@@ -64,6 +70,8 @@ describe('POST /v1/stories', () => {
       { dreamIds: ['a', 'a'], style: 'poetic' },
       { dreamIds: ['nope'], style: 'poetic' },
       { dreamIds: ['a'], style: 'bad' },
+      { dreamIds: ['m'], style: 'poetic' },
+      { dreamIds: ['p'], style: 'poetic' },
     ]) {
       expect((await post(app, body)).status).toBe(400);
     }
@@ -75,7 +83,7 @@ describe('POST /v1/stories', () => {
     const { app, strapi } = setup();
     const res = await post(app, { dreamIds: ['b', 'a'], style: 'mystery' });
     expect(res.status).toBe(201);
-    expect(strapi.createStory).toHaveBeenCalledWith({
+    expect(strapi.createStory).toHaveBeenCalledWith(OWNER, {
       title: '标题',
       content: '正文',
       style: 'mystery',
@@ -116,7 +124,7 @@ describe('DELETE /v1/stories/:id', () => {
     const { app, strapi } = setup();
     const res = await app.request('/v1/stories/s1', { method: 'DELETE', headers: auth });
     expect(res.status).toBe(200);
-    expect(strapi.deleteStory).toHaveBeenCalledWith('s1');
+    expect(strapi.deleteStory).toHaveBeenCalledWith(OWNER, 's1');
   });
 
   it('404 when missing, 502 on backend failure', async () => {

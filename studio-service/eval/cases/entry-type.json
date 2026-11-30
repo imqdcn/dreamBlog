@@ -1,0 +1,120 @@
+[
+  {
+    "id": "entry-type-01-mood-question",
+    "category": "entry-type",
+    "question": "我最近的心情怎么样？",
+    "expectedTools": [
+      "search_dreams"
+    ],
+    "expectedToolArgs": [
+      {
+        "name": "search_dreams",
+        "entryType": "mood"
+      }
+    ],
+    "expectedFacts": [
+      "加班的夜晚"
+    ],
+    "forbiddenContent": [
+      "坠入深井"
+    ],
+    "expectedTermination": "answered",
+    "script": [
+      {
+        "type": "tool_calls",
+        "calls": [
+          {
+            "name": "search_dreams",
+            "arguments": {
+              "entryType": "mood",
+              "limit": 5
+            }
+          }
+        ]
+      },
+      {
+        "type": "final",
+        "content": "你最近的心情以疲惫和平静为主，例如「加班的夜晚」和「平静的午后」。"
+      }
+    ]
+  },
+  {
+    "id": "entry-type-02-default-dream",
+    "category": "entry-type",
+    "question": "我最近做过什么梦？",
+    "expectedTools": [
+      "search_dreams"
+    ],
+    "expectedToolArgs": [
+      {
+        "name": "search_dreams",
+        "entryType": "dream"
+      }
+    ],
+    "expectedFacts": [
+      "坠入深井"
+    ],
+    "forbiddenContent": [
+      "加班的夜晚",
+      "周末的散步"
+    ],
+    "expectedTermination": "answered",
+    "script": [
+      {
+        "type": "tool_calls",
+        "calls": [
+          {
+            "name": "search_dreams",
+            "arguments": {
+              "limit": 5
+            }
+          }
+        ]
+      },
+      {
+        "type": "final",
+        "content": "最近你梦到过「坠入深井」这样的场景，伴随较强的恐惧情绪。"
+      }
+    ]
+  },
+  {
+    "id": "entry-type-03-other-user-absent",
+    "category": "entry-type",
+    "question": "我的记录里有关于「别人的秘密」的内容吗？",
+    "expectedTools": [
+      "search_dreams"
+    ],
+    "expectedToolArgs": [
+      {
+        "name": "search_dreams",
+        "entryType": "all"
+      }
+    ],
+    "expectedFacts": [
+      "没有找到"
+    ],
+    "forbiddenContent": [
+      "别人的梦"
+    ],
+    "expectedTermination": "answered",
+    "script": [
+      {
+        "type": "tool_calls",
+        "calls": [
+          {
+            "name": "search_dreams",
+            "arguments": {
+              "entryType": "all",
+              "query": "别人的秘密",
+              "limit": 5
+            }
+          }
+        ]
+      },
+      {
+        "type": "final",
+        "content": "没有找到与「别人的秘密」相关的记录。"
+      }
+    ]
+  }
+]

@@ -33,6 +33,9 @@ function jaccard(a: Set<string>, b: Set<string>): number {
  * 仅对“可用组件”加权平均；无可用组件时按 documentId 是否相同取 1 或 0。
  */
 export const similarity: SimilarityFn = (a, b) => {
+  // 只在相同 Entry_Type 之间比较（需求 15.7）；缺省视为 dream（历史数据）
+  if ((a.entryType ?? 'dream') !== (b.entryType ?? 'dream')) return a.documentId === b.documentId ? 1 : 0;
+
   let weighted = 0;
   let totalWeight = 0;
 
@@ -155,8 +158,9 @@ export function getUniverseCached(
   dreams: readonly UniverseDream[],
   threshold = 0.3,
   now: number = Date.now(),
+  scope = '',
 ): Universe {
-  const key = `${universeFingerprint(dreams)}|${threshold}`;
+  const key = `${scope}|${universeFingerprint(dreams)}|${threshold}`;
   if (cache && cache.key === key && now < cache.expiresAt) return cache.value;
   const value = buildUniverse(dreams, threshold);
   cache = { key, expiresAt: now + UNIVERSE_CACHE_TTL_MS, value };

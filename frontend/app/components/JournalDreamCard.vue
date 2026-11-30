@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { Dream } from '../types/dream';
+import { ENTRY_TYPE_META, type Dream } from '../types/dream';
 import { dreamDateKey } from '../utils/aggregate';
 import { resolveEmotion } from '../utils/emotion';
 import { fetchDream } from '../composables/useDreams';
@@ -21,9 +21,11 @@ const emit = defineEmits<{
   (e: 'toggle-inspiration', checked: boolean): void;
   (e: 'favorite-changed', value: boolean): void;
   (e: 'tags-changed', tags: string[]): void;
+  (e: 'deleted'): void;
 }>();
 
 const studio = useStudio();
+const session = useUserSession();
 const config = useRuntimeConfig();
 
 const docKey = computed(() => props.dream.documentId ?? String(props.dream.id));
@@ -53,7 +55,10 @@ async function readOriginal() {
   try {
     let text: string;
     if (props.dream.documentId) {
-      const full = await fetchDream(config.public.strapiUrl as string, props.dream.documentId);
+      const full = await fetchDream(config.public.strapiUrl as string, props.dream.documentId, {
+        token: session.token.value,
+        onUnauthorized: () => session.sessionExpired(),
+      });
       if (!full) throw new Error('not found');
       text = full.rawContent;
     } else {
@@ -129,6 +134,25 @@ async function removeTag(t: string) {
   await patchTags({ remove: t });
 }
 
+/* ---------- 删除（三种类型都可用） ---------- */
+const deleting = ref(false);
+const deleteError = ref('');
+
+async function removeEntry() {
+  if (deleting.value) return;
+  if (!confirm('删除后不可恢复，确认删除这条记录？')) return;
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await studio.request(`/v1/dreams/${encodeURIComponent(docKey.value)}`, { method: 'DELETE' });
+    emit('deleted');
+  } catch (e) {
+    deleteError.value = describeError(e, '删除失败');
+  } finally {
+    deleting.value = false;
+  }
+}
+
 /* ---------- 珍藏 ---------- */
 const favorite = ref(props.dream.isFavorite === true);
 watch(
@@ -163,6 +187,7 @@ async function toggleFavorite() {
 <template>
   <article class="dream-surface journal-card" :style="{ '--bar': barColor }">
     <div class="meta">
+      <AppTag variant="neutral" size="sm">{{ ENTRY_TYPE_META[dream.entryType ?? 'dream'].label }}</AppTag>
       <EmotionPill :emotion="dream.emotion" />
       <span class="meta__date">{{ dateText }}</span>
       <AppCheckbox
@@ -210,6 +235,9 @@ async function toggleFavorite() {
         >
           {{ favorite ? '★ 已珍藏' : '☆ 珍藏' }}
         </button>
+        <button type="button" class="link-btn" :disabled="deleting || studioUnavailable" @click="removeEntry">
+          {{ deleting ? '删除中…' : '删除' }}
+        </button>
         <span v-if="studioUnavailable" class="hint">服务暂不可用</span>
       </template>
     </div>
@@ -232,6 +260,7 @@ async function toggleFavorite() {
     </form>
     <div v-if="tagError" role="alert" class="inline-err"><ErrorBlock variant="card" :title="tagError" /></div>
     <div v-if="favError" role="alert" class="inline-err"><ErrorBlock variant="card" :title="favError" /></div>
+    <div v-if="deleteError" role="alert" class="inline-err"><ErrorBlock variant="card" :title="deleteError" /></div>
   </article>
 </template>
 

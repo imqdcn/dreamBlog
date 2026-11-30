@@ -1,3 +1,8 @@
+> **同步说明（multi-entry-multi-user）**：本文档的身份与归属部分已被新 spec 取代。
+> - Owner -> User，Owner_Session -> User_Session，Owner_Passphrase -> Legacy_Passphrase（仅过渡期兼容）。
+> - 注册改为邀请码注册；登录改为用户名 + 口令；每个用户只能访问自己的 Entry/Story/Agent_Run。
+> - 新增 Entry_Type（dream/mood/diary）、待确认状态、设备绑定与加工额度，以 .kiro/specs/multi-entry-multi-user/ 为准。
+
 # 设计文档：梦境小屋与梦境分析助手（dream-story-and-agent）
 
 ## Overview
@@ -32,7 +37,7 @@
 | A-1 | 需求 4.6 要求创建 Dream 后 2 秒内返回，4.9 又要求「在响应中返回加工失败的错误指示」。LLM 加工通常超过 2 秒 | `POST /v1/dreams` 在保存成功后立即返回（`enrichment:"pending"`），加工在后台进行；加工结果通过 `GET /v1/dreams/:id/enrichment` 查询，失败时返回 `status:"failed"` 与错误码。4.9 的「响应」解释为该状态接口的响应 |
 | A-2 | 需求 14.2 要求每个 Agent_Step 开始后 1 秒内展示「正在调用的工具名」，但工具名要等 LLM 返回后才知道 | 步骤开始立即展示「第 N 步推理中」，LLM 返回工具调用后立即展示工具名与「运行中」 |
 | A-3 | 需求 14.6 的「取消」与 10.10 的「当前 Agent_Step 结束后」。当前步骤若在等待 60 秒的 LLM 请求，取消会长时间无响应 | 取消时同时中止进行中的 LLM 请求与工具调用，使当前步骤立即结束，随后以 `cancelled` 终止；该步骤在 Trace 中标记 `aborted` |
-| A-4 | 需求 12.9 的限流按 Owner_Session 计；重新登录会得到新会话，从而重置计数 | 按需求实现。单 Owner 场景下属于可接受的残余风险，已写入「残余风险」 |
+| A-4 | 需求 12.9 的限流按 User_Session 计；重新登录会得到新会话，从而重置计数 | 按需求实现。单 Owner 场景下属于可接受的残余风险，已写入「残余风险」 |
 | A-5 | 需求 12.7 要求回答含任一密钥取值即整体替换，若口令很短（如 `1`）会误伤大量回答 | 按需求实现，并在 `.env.example` 注释中建议口令与会话密钥至少 12 个字符 |
 | A-6 | 需求 3.6 未列出 `redacted`，但 12.7 引用了它；13.1 也需要运行标识、步数 | `agent_run` 增加 `runId`、`stepCount`、`redacted`、`usageEstimated` 四个字段（见 Data Models） |
 | A-7 | 需求 3.6 的 `estimatedCost` 要求至少 6 位小数精度。已在 `backend/node_modules/@strapi/database` 源码中确认 Strapi 的 `decimal` 列固定为 `decimal(10,2)`，只有 2 位小数 | `estimatedCost` 使用 Strapi `float`（对应 `double`），不用 `decimal` |
@@ -57,7 +62,7 @@ flowchart LR
     end
 
     FE -- "匿名 GET：dreams / stories" --> BE
-    FE -- "登录 / 写入 / Agent<br/>Authorization: Bearer Owner_Session" --> ST
+    FE -- "登录 / 写入 / Agent<br/>Authorization: Bearer User_Session" --> ST
     ST -- "Studio Token<br/>读写 dream / story / agent-run" --> BE
     MCP -- "STRAPI_TOKEN" --> BE
     ST -- "chat/completions<br/>function calling" --> LLM["OpenAI 兼容 LLM"]
@@ -67,7 +72,7 @@ flowchart LR
 
 边界规则：
 
-- Frontend 只做两件事：匿名读 Backend、携带 Owner_Session 调 Studio_Service。它不持有 Write_Token 或 LLM_Key。
+- Frontend 只做两件事：匿名读 Backend、携带 User_Session 调 Studio_Service。它不持有 Write_Token 或 LLM_Key。
 - Studio_Service 是 Write_Token（`STUDIO_STRAPI_TOKEN`）与 LLM_Key（`STUDIO_LLM_API_KEY`）的持有者之一。MCP_Server 保持现状，使用自己的 `STRAPI_TOKEN` 与 `LLM_API_KEY`。
 - Backend 对 Public 只开放 `dream`、`story` 的 `find/findOne`，`agent_run` 完全不开放。
 
@@ -86,7 +91,7 @@ studio-service/
       middleware.ts          # requireOwner、ipRateLimit、错误映射
       routes/                # health auth universe dreams stories agent
     auth/
-      session.ts             # 签发/验证 Owner_Session（HMAC-SHA256）
+      session.ts             # 签发/验证 User_Session（HMAC-SHA256）
       passphrase.ts          # 口令校验（常量时间）
       login-guard.ts         # 失败计数与锁定状态机
     limits/
@@ -194,7 +199,7 @@ studio-service/
 | --- | --- | --- | --- |
 | `STUDIO_STRAPI_TOKEN` | 是 | | Write_Token，Strapi 自定义 API Token |
 | `STUDIO_LLM_API_KEY` | 是 | | LLM_Key |
-| `STUDIO_OWNER_PASSPHRASE` | 是 | | Owner_Passphrase |
+| `STUDIO_OWNER_PASSPHRASE` | 是 | | Legacy_Passphrase |
 | `STUDIO_SESSION_SECRET` | 是 | | 会话签名密钥 |
 | `STUDIO_STRAPI_URL` | 否 | `http://localhost:1337` | Backend 地址 |
 | `STUDIO_LLM_BASE_URL` / `STUDIO_LLM_MODEL` | 否 | `https://api.openai.com/v1` / `gpt-4o-mini` | 与 mcp-server 默认一致 |
@@ -229,7 +234,7 @@ function loadConfig(env: Record<string, string | undefined>): StudioConfig;  // 
 
 #### 1.3 HTTP 接口总览
 
-所有路径前缀 `/v1`。「Owner」表示需要 `Authorization: Bearer <Owner_Session>`。
+所有路径前缀 `/v1`。「Owner」表示需要 `Authorization: Bearer <User_Session>`。
 
 | 方法与路径 | 权限 | 说明 | 对应需求 |
 | --- | --- | --- | --- |

@@ -1,10 +1,15 @@
 import type { Dream, DreamEmotion } from '../types/dream';
 
+/** pending 不进入任何统计（需求 15.13） */
+export function isVisible(d: Pick<Dream, 'status'>): boolean {
+  return d.status !== 'pending';
+}
+
 /** 情绪计数：统计每种情绪出现的次数 */
 export function countEmotions(dreams: Dream[]): Array<{ emotion: DreamEmotion; count: number }> {
   const map = new Map<DreamEmotion, number>();
   for (const d of dreams) {
-    if (!d.emotion) continue;
+    if (!isVisible(d) || !d.emotion) continue;
     map.set(d.emotion, (map.get(d.emotion) ?? 0) + 1);
   }
   return [...map.entries()]
@@ -19,6 +24,7 @@ export function countKeywords(
 ): Array<{ name: string; value: number }> {
   const map = new Map<string, number>();
   for (const d of dreams) {
+    if (!isVisible(d)) continue;
     for (const k of d.keywords ?? []) {
       const key = k.trim();
       if (!key) continue;
@@ -47,6 +53,7 @@ export function dreamDateKey(d: Dream): string | null {
 export function countByDay(dreams: Dream[]): Array<[string, number]> {
   const map = new Map<string, number>();
   for (const d of dreams) {
+    if (!isVisible(d)) continue;
     const key = dreamDateKey(d);
     if (!key) continue;
     map.set(key, (map.get(key) ?? 0) + 1);
@@ -61,7 +68,7 @@ export function countByDay(dreams: Dream[]): Array<[string, number]> {
 export function emotionTrend(dreams: Dream[]): Array<[string, number]> {
   const sum = new Map<string, { total: number; n: number }>();
   for (const d of dreams) {
-    if (typeof d.emotionScore !== 'number') continue;
+    if (!isVisible(d) || typeof d.emotionScore !== 'number') continue;
     const key = dreamDateKey(d);
     if (!key) continue;
     const cur = sum.get(key) ?? { total: 0, n: 0 };
